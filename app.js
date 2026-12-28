@@ -55,27 +55,48 @@ async function muatBootstrap() {
 function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 let suaraAwalSudah=false;
-function suaraSelamatDatang() {
-  if (suaraAwalSudah || !('speechSynthesis' in window)) return;
-  suaraAwalSudah=true;
-  const ucap=new SpeechSynthesisUtterance('Selamat datang di aplikasi CERDAS, TK BKOW Purwa Asih. Silakan klik Lanjutkan untuk proses selanjutnya.');
-  ucap.lang='id-ID'; ucap.rate=.96; ucap.pitch=1.08;
-  const suara=speechSynthesis.getVoices();
-  ucap.voice=suara.find(v=>/^id/i.test(v.lang)&&/female|woman|perempuan|zira|gadis/i.test(v.name))||suara.find(v=>/^id/i.test(v.lang))||null;
-  speechSynthesis.cancel(); speechSynthesis.speak(ucap);
+let suaraAwalSedangDiputar=false;
+function audioSelamatDatang(){ return $('audioSelamatDatang'); }
+async function suaraSelamatDatang(paksa){
+  const audio=audioSelamatDatang();
+  if(!audio || $('awal').classList.contains('tersembunyi')) return false;
+  if(!paksa && (suaraAwalSudah || suaraAwalSedangDiputar || !audio.paused)) return false;
+  try{
+    if(paksa || audio.ended) audio.currentTime=0;
+    suaraAwalSedangDiputar=true;
+    await audio.play();
+    suaraAwalSudah=true;
+    return true;
+  }catch(_){
+    // Autoplay dapat ditolak sebelum ada sentuhan. Jangan tandai sudah,
+    // supaya sentuhan pertama atau tombol Dengarkan tetap bisa memutarnya.
+    suaraAwalSudah=false;
+    return false;
+  }finally{
+    suaraAwalSedangDiputar=false;
+  }
+}
+function hentikanSuaraSelamatDatang(){
+  const audio=audioSelamatDatang();
+  if(!audio) return;
+  try{ audio.pause(); audio.currentTime=0; }catch(_){}
 }
 function tampilAwal() {
   $('login').classList.add('tersembunyi'); $('aplikasi').classList.add('tersembunyi'); $('awal').classList.remove('tersembunyi');
   $('btnPanduan').classList.add('tersembunyi'); $('btnAsisten').classList.add('tersembunyi');
-  suaraAwalSudah=false; setTimeout(suaraSelamatDatang,350);
+  $('kotakPanduan').classList.add('tersembunyi'); $('kotakAsisten').classList.add('tersembunyi');
+  suaraAwalSudah=false;
+  hentikanSuaraSelamatDatang();
+  setTimeout(()=>suaraSelamatDatang(false),150);
 }
 function tampilLogin() {
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  hentikanSuaraSelamatDatang();
   $('awal').classList.add('tersembunyi'); $('aplikasi').classList.add('tersembunyi'); $('login').classList.remove('tersembunyi');
   $('btnPanduan').classList.add('tersembunyi'); $('btnAsisten').classList.add('tersembunyi');
   muatBootstrap().catch(e=>pesan(e.message));
 }
 async function tampilAplikasi() {
+  hentikanSuaraSelamatDatang();
   $('awal').classList.add('tersembunyi'); $('login').classList.add('tersembunyi'); $('aplikasi').classList.remove('tersembunyi');
   $('btnPanduan').classList.remove('tersembunyi'); $('btnAsisten').classList.remove('tersembunyi');
   $('sapaan').textContent = sesi.identitas.nama + ' • ' + sesi.identitas.jabatan;
@@ -188,10 +209,17 @@ function fotoDariFile(file) {
 function perbaruiTombolAbsen(){ $('btnKirimAbsen').disabled=!(fotoBase64&&posisi); $('btnKirimAbsen').textContent='Kirim Absen '+(jenisAbsen==='masuk'?'Masuk':'Pulang'); }
 
 $('tanggalAwal').textContent=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'});
-$('btnDengarkan').onclick=()=>{suaraAwalSudah=false;suaraSelamatDatang();};
-$('btnLanjut').onclick=tampilLogin;
-document.addEventListener('pointerdown',()=>{if(!$('awal').classList.contains('tersembunyi'))suaraSelamatDatang();},{once:true});
-setTimeout(suaraSelamatDatang,500);
+$('btnDengarkan').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();suaraSelamatDatang(true);});
+$('btnLanjut').addEventListener('click',e=>{e.preventDefault();hentikanSuaraSelamatDatang();tampilLogin();});
+function cobaSuaraDariSentuhan(e){
+  if($('awal').classList.contains('tersembunyi')) return;
+  if(e.target && e.target.closest && e.target.closest('#btnLanjut')) return;
+  suaraSelamatDatang(false);
+}
+document.addEventListener('pointerdown',cobaSuaraDariSentuhan,{passive:true});
+document.addEventListener('keydown',cobaSuaraDariSentuhan);
+window.addEventListener('load',()=>suaraSelamatDatang(false),{once:true});
+setTimeout(()=>suaraSelamatDatang(false),150);
 $('btnEndpoint').onclick=()=>{const v=prompt('Tempel URL deployment Apps Script berakhiran /exec',endpoint()); if(v){localStorage.setItem(KUNCI_ENDPOINT,v.trim()); pesan('Alamat sambungan disimpan di browser ini.',true); muatBootstrap().catch(e=>pesan(e.message));}};
 $('btnLogin').onclick=async()=>{try{pesan('Memeriksa PIN…',true); const d=await api('login',{id:$('pilihanNama').value,pin:$('pin').value}); sesi=d; $('pin').value=''; aktivitasTerakhir=Date.now(); simpanSesi(); await tampilAplikasi();}catch(e){pesan(e.message);}};
 $('pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnLogin').click();});
@@ -207,7 +235,13 @@ $('btnFotoUlang').onclick=()=>{fotoBase64='';fotoDataUrl='';$('fotoSelfie').clas
 $('btnUnduhFoto').onclick=()=>{const a=document.createElement('a');a.href=fotoDataUrl;a.download='Selfie_CERDAS_'+jenisAbsen+'.jpg';a.click();};
 $('btnKirimAbsen').onclick=async()=>{try{pesan('Mengirim absen ke CERDAS asli…',true); const d=await api('guru.absen',{jenis:jenisAbsen,lat:posisi.lat,lng:posisi.lng,fotoBase64}); pesan(d.pesan,true); await segarkanDashboard();}catch(e){pesan(e.message);}};
 $('formPengajuan').onsubmit=async e=>{e.preventDefault();try{const d=await api('guru.pengajuan',{jenis:$('pengajuanJenis').value,mulai:$('pengajuanMulai').value,selesai:$('pengajuanSelesai').value,alasan:$('pengajuanAlasan').value}); pesan(d.pesan||'Pengajuan terkirim.',true); e.target.reset();}catch(err){pesan(err.message);}};
-$('btnPanduan').onclick=()=>$('kotakPanduan').classList.toggle('tersembunyi');
+$('btnPanduan').addEventListener('click',e=>{
+  e.preventDefault(); e.stopPropagation();
+  const panel=$('kotakPanduan');
+  panel.classList.remove('tersembunyi');
+  $('btnPanduan').setAttribute('aria-expanded','true');
+});
+$('kotakPanduan').addEventListener('click',e=>e.stopPropagation());
 let riwayatChat=[]; let sapaanAsistenSudah=false; let chatSedangKirim=false;
 function tambahChat(dari,teks){
   const el=document.createElement('div');
@@ -217,16 +251,29 @@ function tambahChat(dari,teks){
   $('chatIsi').scrollTop=$('chatIsi').scrollHeight;
   return el;
 }
-function bukaAsisten(){
-  $('kotakAsisten').classList.toggle('tersembunyi');
-  if(!$('kotakAsisten').classList.contains('tersembunyi')){
-    if(!sapaanAsistenSudah){ sapaanAsistenSudah=true; tambahChat('ai','Halo Bu Guru! Saya Asisten CERDAS. Mau tanya absensi, pengajuan, murid, atau cara pakai CERDAS? Tanya saja ya.'); }
-    $('chatInput').focus();
+function bukaAsisten(e){
+  if(e){ e.preventDefault(); e.stopPropagation(); }
+  const panel=$('kotakAsisten');
+  // Sengaja bukan toggle: klik/ketuk yang terkirim dua kali tidak boleh
+  // membuka lalu langsung menutup panel. Panel hanya ditutup tombol X.
+  panel.classList.remove('tersembunyi');
+  $('btnAsisten').setAttribute('aria-expanded','true');
+  if(!sapaanAsistenSudah){
+    sapaanAsistenSudah=true;
+    tambahChat('ai','Halo Bu Guru! Saya Asisten CERDAS. Mau tanya absensi, pengajuan, murid, atau cara pakai CERDAS? Tanya saja ya.');
   }
+  setTimeout(()=>{ try{ $('chatInput').focus({preventScroll:true}); }catch(_){ $('chatInput').focus(); } },50);
 }
-$('btnAsisten').onclick=bukaAsisten;
+function tutupAsisten(e){
+  if(e){ e.preventDefault(); e.stopPropagation(); }
+  $('kotakAsisten').classList.add('tersembunyi');
+  $('btnAsisten').setAttribute('aria-expanded','false');
+}
+$('btnAsisten').addEventListener('click',bukaAsisten);
+$('kotakAsisten').addEventListener('click',e=>e.stopPropagation());
 $('formAsisten').onsubmit=async e=>{
-  e.preventDefault();
+  e.preventDefault(); e.stopPropagation();
+  $('kotakAsisten').classList.remove('tersembunyi');
   const pertanyaan=$('chatInput').value.trim();
   if(!pertanyaan||chatSedangKirim) return;
   if(!sesi){ tambahChat('ai','Silakan login dulu ya, baru saya bisa membantu.'); return; }
@@ -239,10 +286,19 @@ $('formAsisten').onsubmit=async e=>{
     riwayatChat.push({dari:'user',teks:pertanyaan},{dari:'ai',teks:menunggu.textContent});
     riwayatChat=riwayatChat.slice(-12);
   }catch(err){ menunggu.textContent=err.message; }
-  chatSedangKirim=false; $('btnKirimChat').disabled=false; $('chatInput').focus();
+  chatSedangKirim=false; $('btnKirimChat').disabled=false;
+  $('kotakAsisten').classList.remove('tersembunyi');
+  try{ $('chatInput').focus({preventScroll:true}); }catch(_){ $('chatInput').focus(); }
   $('chatIsi').scrollTop=$('chatIsi').scrollHeight;
 };
-document.querySelectorAll('[data-tutup]').forEach(b=>b.onclick=()=>$(b.dataset.tutup).classList.add('tersembunyi'));
+document.querySelectorAll('[data-tutup]').forEach(b=>b.addEventListener('click',e=>{
+  e.preventDefault(); e.stopPropagation();
+  if(b.dataset.tutup==='kotakAsisten') tutupAsisten(e);
+  else {
+    $(b.dataset.tutup).classList.add('tersembunyi');
+    if(b.dataset.tutup==='kotakPanduan') $('btnPanduan').setAttribute('aria-expanded','false');
+  }
+}));
 
 if (pulihkanSesi()) {
   tampilAplikasi().catch(()=>{sesi=null;sessionStorage.removeItem(KUNCI_SESI);tampilLogin();});

@@ -22,3 +22,6 @@ table{width:100%;border-collapse:collapse}th,td{padding:9px;border-bottom:1px so
 .gelembung.saya{justify-self:end;background:#0b6b62;color:white;border-bottom-right-radius:5px}
 .chat-kirim{display:flex;gap:8px}
 .chat-kirim input{margin:0;flex:1}
+.melayang{z-index:998}
+.kotak{z-index:1000}
+.kotak-asisten{max-height:calc(100dvh - 96px);overflow-y:auto}
