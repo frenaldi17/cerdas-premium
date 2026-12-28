@@ -384,8 +384,8 @@ function stampLines(nama, jenis, lat, lng) {
   ].filter(Boolean);
 }
 function gambarTimemark(ctx, w, h, lines) {
-  const padX = Math.max(12, Math.round(w * 0.03));
-  let font = Math.max(15, Math.round(w * 0.038));
+  const padX = Math.max(8, Math.round(w * 0.018));
+  let font = Math.max(10, Math.round(w * 0.023));
   const logoLebar = () => ['tk','kab'].reduce((total, k) => {
     const img = logoTimemark[k];
     return total + (img && img.complete && img.naturalWidth
@@ -399,7 +399,7 @@ function gambarTimemark(ctx, w, h, lines) {
     return barisLain && barisSatu;
   };
   while (!muat() && font > 11) font -= 1;
-  const lineH = Math.round(font * 1.35);
+  const lineH = Math.round(font * 1.24);
   const barH = lineH * lines.length + padX;
   const y0 = h - barH;
   ctx.fillStyle = 'rgba(6,46,43,0.72)';
@@ -409,7 +409,7 @@ function gambarTimemark(ctx, w, h, lines) {
   ctx.font = '600 ' + font + 'px system-ui, Arial, sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'top';
   ctx.fillStyle = '#ffffff';
-  const lh = Math.round(lineH * 1.12);
+  const lh = Math.round(lineH * 1.02);
   const gap = Math.round(font * 0.35);
   let x = padX;
   const gambarLogo = k => {
@@ -792,7 +792,12 @@ $('formPengajuanAnak').onsubmit = async e => {
 
 /* ===== Manajemen Arsip ===== */
 async function ambilSpesimen() {
-  if (!spesimenCache) spesimenCache = await api('arsip.spesimen', {});
+  if (!spesimenCache) {
+    const hasil = await api('arsip.spesimen', {});
+    const url = typeof hasil === 'string' ? hasil : (hasil && hasil.dataUrl) || '';
+    if (!/^data:image\//.test(url)) throw new Error('Spesimen ttd dan cap tidak terkirim dari server. Coba centang ulang, atau masuk kembali sebagai Kepala Sekolah, Operator, atau Admin Aplikasi.');
+    spesimenCache = url;
+  }
   return spesimenCache;
 }
 function kopHtml(varian) {
@@ -904,7 +909,7 @@ function cetakHtml(html, judul) {
     '.kop hr{border:0;border-top:3px solid #000;border-bottom:1px solid #000;height:3px}' +
     'table{border-collapse:collapse}th,td{padding:6px 8px}' +
     '.ttd-wrap{display:flex;justify-content:flex-end;margin-top:28px}.ttd{width:300px}' +
-    '.ttd img{display:block;width:280px;max-width:100%;margin:-8px auto -18px}</style></head><body>' +
+    '.ttd img{display:block;width:240px;max-width:100%;height:auto;margin:-4px auto -28px}</style></head><body>' +
     html + '<script>window.onload=function(){setTimeout(function(){window.print()},350)}<\/script></body></html>');
   w.document.close();
 }

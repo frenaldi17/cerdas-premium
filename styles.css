@@ -45,7 +45,7 @@ input,select,textarea{width:100%;padding:12px 14px;border:1px solid var(--garis)
 .samping{background:linear-gradient(180deg,#0b4f4a,#083f3a);color:#fff;padding:18px 16px;position:sticky;top:0;height:100dvh;overflow:auto}
 .brand-samping{text-align:center;border-bottom:1px solid rgba(255,255,255,.22);padding-bottom:16px}
 .logo-dua{display:flex;justify-content:center;gap:14px}
-.logo-dua img{height:64px;width:auto;background:#fff;border-radius:12px;padding:5px}
+.logo-dua img{height:64px;width:auto;background:transparent;border-radius:0;padding:0}
 .cerdas-samping{font-size:40px;font-weight:900;letter-spacing:3px;margin-top:8px}
 .kepanjangan-samping{color:#ffe9ad;font-size:13px;font-weight:700;line-height:1.35}
 .sekolah-samping{font-weight:900;margin-top:6px}
@@ -110,7 +110,7 @@ th{color:var(--teal);background:var(--teal-soft)}
 .kop hr{border:0;border-top:3px solid #000;border-bottom:1px solid #000;height:3px}
 .ttd-wrap{display:flex;justify-content:flex-end;margin-top:28px}
 .ttd{width:300px;max-width:80%;text-align:center;color:#000}
-.ttd img{display:block;width:190px;max-width:100%;margin:-4px auto -52px}
+.ttd img{display:block;width:220px;max-width:100%;height:auto;margin:-2px auto -34px}
 .tren{display:flex;gap:10px;align-items:flex-end;min-height:110px;overflow-x:auto}
 .tren div{display:grid;justify-items:center;gap:6px}
 .tren i{display:block;width:42px;background:var(--teal);border-radius:8px 8px 0 0}
