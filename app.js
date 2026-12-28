@@ -54,7 +54,23 @@ async function muatBootstrap() {
 }
 function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
+let suaraAwalSudah=false;
+function suaraSelamatDatang() {
+  if (suaraAwalSudah || !('speechSynthesis' in window)) return;
+  suaraAwalSudah=true;
+  const ucap=new SpeechSynthesisUtterance('Selamat datang di aplikasi CERDAS, TK BKOW Purwa Asih. Silakan klik Lanjutkan untuk proses selanjutnya.');
+  ucap.lang='id-ID'; ucap.rate=.96; ucap.pitch=1.08;
+  const suara=speechSynthesis.getVoices();
+  ucap.voice=suara.find(v=>/^id/i.test(v.lang)&&/female|woman|perempuan|zira|gadis/i.test(v.name))||suara.find(v=>/^id/i.test(v.lang))||null;
+  speechSynthesis.cancel(); speechSynthesis.speak(ucap);
+}
+function tampilAwal() {
+  $('login').classList.add('tersembunyi'); $('aplikasi').classList.add('tersembunyi'); $('awal').classList.remove('tersembunyi');
+  $('btnPanduan').classList.add('tersembunyi'); $('btnAsisten').classList.add('tersembunyi');
+  suaraAwalSudah=false; setTimeout(suaraSelamatDatang,350);
+}
 function tampilLogin() {
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
   $('awal').classList.add('tersembunyi'); $('aplikasi').classList.add('tersembunyi'); $('login').classList.remove('tersembunyi');
   $('btnPanduan').classList.add('tersembunyi'); $('btnAsisten').classList.add('tersembunyi');
   muatBootstrap().catch(e=>pesan(e.message));
@@ -172,11 +188,14 @@ function fotoDariFile(file) {
 function perbaruiTombolAbsen(){ $('btnKirimAbsen').disabled=!(fotoBase64&&posisi); $('btnKirimAbsen').textContent='Kirim Absen '+(jenisAbsen==='masuk'?'Masuk':'Pulang'); }
 
 $('tanggalAwal').textContent=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'});
+$('btnDengarkan').onclick=()=>{suaraAwalSudah=false;suaraSelamatDatang();};
 $('btnLanjut').onclick=tampilLogin;
+document.addEventListener('pointerdown',()=>{if(!$('awal').classList.contains('tersembunyi'))suaraSelamatDatang();},{once:true});
+setTimeout(suaraSelamatDatang,500);
 $('btnEndpoint').onclick=()=>{const v=prompt('Tempel URL deployment Apps Script berakhiran /exec',endpoint()); if(v){localStorage.setItem(KUNCI_ENDPOINT,v.trim()); pesan('Alamat sambungan disimpan di browser ini.',true); muatBootstrap().catch(e=>pesan(e.message));}};
 $('btnLogin').onclick=async()=>{try{pesan('Memeriksa PIN…',true); const d=await api('login',{id:$('pilihanNama').value,pin:$('pin').value}); sesi=d; $('pin').value=''; aktivitasTerakhir=Date.now(); simpanSesi(); await tampilAplikasi();}catch(e){pesan(e.message);}};
 $('pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnLogin').click();});
-$('btnKeluar').onclick=async()=>{try{await api('logout');}catch(_){} sesi=null; sessionStorage.removeItem(KUNCI_SESI); sessionStorage.removeItem('CERDAS_PREMIUM_PORTAL'); hentikanKamera(); tampilLogin();};
+$('btnKeluar').onclick=async()=>{try{await api('logout');}catch(_){} sesi=null; sessionStorage.removeItem(KUNCI_SESI); sessionStorage.removeItem('CERDAS_PREMIUM_PORTAL'); hentikanKamera(); riwayatChat=[]; sapaanAsistenSudah=false; $('chatIsi').innerHTML=''; $('kotakAsisten').classList.add('tersembunyi'); tampilAwal();};
 document.querySelectorAll('[data-portal]').forEach(b=>b.onclick=()=>bukaPortal(b.dataset.portal));
 document.querySelectorAll('[data-buka]').forEach(b=>b.onclick=()=>bukaPortal(b.dataset.buka));
 $('btnSegarkan').onclick=()=>segarkanDashboard().catch(e=>pesan(e.message));
@@ -189,7 +208,40 @@ $('btnUnduhFoto').onclick=()=>{const a=document.createElement('a');a.href=fotoDa
 $('btnKirimAbsen').onclick=async()=>{try{pesan('Mengirim absen ke CERDAS asli…',true); const d=await api('guru.absen',{jenis:jenisAbsen,lat:posisi.lat,lng:posisi.lng,fotoBase64}); pesan(d.pesan,true); await segarkanDashboard();}catch(e){pesan(e.message);}};
 $('formPengajuan').onsubmit=async e=>{e.preventDefault();try{const d=await api('guru.pengajuan',{jenis:$('pengajuanJenis').value,mulai:$('pengajuanMulai').value,selesai:$('pengajuanSelesai').value,alasan:$('pengajuanAlasan').value}); pesan(d.pesan||'Pengajuan terkirim.',true); e.target.reset();}catch(err){pesan(err.message);}};
 $('btnPanduan').onclick=()=>$('kotakPanduan').classList.toggle('tersembunyi');
-$('btnAsisten').onclick=()=>$('kotakAsisten').classList.toggle('tersembunyi');
+let riwayatChat=[]; let sapaanAsistenSudah=false; let chatSedangKirim=false;
+function tambahChat(dari,teks){
+  const el=document.createElement('div');
+  el.className='gelembung '+(dari==='ai'?'ai':'saya');
+  el.textContent=teks;
+  $('chatIsi').appendChild(el);
+  $('chatIsi').scrollTop=$('chatIsi').scrollHeight;
+  return el;
+}
+function bukaAsisten(){
+  $('kotakAsisten').classList.toggle('tersembunyi');
+  if(!$('kotakAsisten').classList.contains('tersembunyi')){
+    if(!sapaanAsistenSudah){ sapaanAsistenSudah=true; tambahChat('ai','Halo Bu Guru! Saya Asisten CERDAS. Mau tanya absensi, pengajuan, murid, atau cara pakai CERDAS? Tanya saja ya.'); }
+    $('chatInput').focus();
+  }
+}
+$('btnAsisten').onclick=bukaAsisten;
+$('formAsisten').onsubmit=async e=>{
+  e.preventDefault();
+  const pertanyaan=$('chatInput').value.trim();
+  if(!pertanyaan||chatSedangKirim) return;
+  if(!sesi){ tambahChat('ai','Silakan login dulu ya, baru saya bisa membantu.'); return; }
+  chatSedangKirim=true; $('btnKirimChat').disabled=true; $('chatInput').value='';
+  tambahChat('saya',pertanyaan);
+  const menunggu=tambahChat('ai','Sebentar ya, lagi mikir…');
+  try{
+    const d=await api('asisten.chat',{pertanyaan,riwayat:riwayatChat.slice(-12)});
+    menunggu.textContent=d.jawaban||'Maaf, saya belum bisa menjawab. Coba tanya lagi ya.';
+    riwayatChat.push({dari:'user',teks:pertanyaan},{dari:'ai',teks:menunggu.textContent});
+    riwayatChat=riwayatChat.slice(-12);
+  }catch(err){ menunggu.textContent=err.message; }
+  chatSedangKirim=false; $('btnKirimChat').disabled=false; $('chatInput').focus();
+  $('chatIsi').scrollTop=$('chatIsi').scrollHeight;
+};
 document.querySelectorAll('[data-tutup]').forEach(b=>b.onclick=()=>$(b.dataset.tutup).classList.add('tersembunyi'));
 
 if (pulihkanSesi()) {

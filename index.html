@@ -13,6 +13,7 @@
     <div class="merek"><span class="logo">🎓</span><div><h1>CERDAS</h1><p>TK BKOW Purwaasih</p></div></div>
     <p class="kepanjangan">Catatan Elektronik Rekap Data Administrasi Sekolah</p>
     <p id="tanggalAwal" class="tanggal"></p>
+    <button id="btnDengarkan" class="sekunder">🔊 Dengarkan</button>
     <button id="btnLanjut" class="utama besar">Lanjutkan →</button>
     <p class="catatan">Baju premium tahap 1 — fitur dan data tetap CERDAS yang sekarang.</p>
   </div>
@@ -43,13 +44,12 @@
       <button data-portal="arsip">🗂️ Manajemen Arsip</button>
       <button data-portal="admin">⚙️ Portal Admin</button>
     </nav>
-    <button id="btnKeluar" class="keluar">🚪 Keluar</button>
   </aside>
 
   <section class="isi">
     <header class="atas">
       <div><h2 id="judulHalaman">Beranda</h2><p id="sapaan"></p></div>
-      <button id="btnSegarkan" class="sekunder">↻ Segarkan</button>
+      <div class="baris-tombol"><button id="btnSegarkan" class="sekunder">↻ Segarkan</button><button id="btnKeluar" class="keluar-atas">🚪 Keluar</button></div>
     </header>
     <p id="pesan" class="pesan" role="status"></p>
 
@@ -109,7 +109,16 @@
 <button id="btnPanduan" class="melayang kiri tersembunyi">📖<span>Panduan</span></button>
 <button id="btnAsisten" class="melayang kanan tersembunyi">💬<span>Asisten CERDAS</span></button>
 <div id="kotakPanduan" class="kotak tersembunyi"><button class="tutup" data-tutup="kotakPanduan">✕</button><h3>Panduan</h3><ol><li>Login nama + PIN sekali di awal.</li><li>Portal Guru untuk absen selfie dan GPS.</li><li>Refresh tetap di menu; diam 10 menit lalu refresh wajib login lagi.</li><li>Keluar selalu wajib login lagi.</li></ol></div>
-<div id="kotakAsisten" class="kotak kanan-kotak tersembunyi"><button class="tutup" data-tutup="kotakAsisten">✕</button><h3>Asisten CERDAS</h3><p>Asisten AI asli belum disambungkan di baju premium tahap 1. Gunakan CERDAS lama untuk Asisten CERDAS.</p></div>
+<div id="kotakAsisten" class="kotak kanan-kotak kotak-asisten tersembunyi">
+  <button class="tutup" data-tutup="kotakAsisten">✕</button>
+  <h3>Asisten CERDAS</h3>
+  <p class="catatan">AI Gemini · siap membantu</p>
+  <div id="chatIsi" class="chat-isi" aria-live="polite"></div>
+  <form id="formAsisten" class="chat-kirim">
+    <input id="chatInput" type="text" placeholder="Tanya CERDAS di sini…" autocomplete="off" maxlength="1000">
+    <button id="btnKirimChat" class="utama" type="submit">Kirim</button>
+  </form>
+</div>
 
 <script src="config.js"></script>
 <script src="app.js"></script>
