@@ -4,6 +4,8 @@ const KUNCI_SESI = 'CERDAS_PREMIUM_SESI';
 const KUNCI_ENDPOINT = 'CERDAS_PREMIUM_ENDPOINT';
 const KUNCI_AKTIVITAS = 'CERDAS_PREMIUM_AKTIVITAS';
 const KUNCI_INGAT = 'CERDAS_PREMIUM_PENGINGAT';
+const KUNCI_KELUAR = 'CERDAS_PREMIUM_KELUAR';
+let generasiSesi = 0;
 const URL_APPS_SCRIPT = (window.CERDAS_CONFIG && (window.CERDAS_CONFIG.endpoint || window.CERDAS_CONFIG.apiUrl)) || '';
 const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -127,6 +129,8 @@ $('btnLogin').onclick = async () => {
   try {
     const hasil = await api('login', { id, pin }, false);
     sesi = { token: hasil.token, identitas: hasil.identitas, settings: hasil.settings };
+    generasiSesi++;
+    sessionStorage.removeItem(KUNCI_KELUAR);
     sessionStorage.setItem(KUNCI_SESI, JSON.stringify(sesi));
     sessionStorage.setItem('CERDAS_PREMIUM_HALAMAN', 'beranda');
     $('pin').value = '';
@@ -166,31 +170,39 @@ function masukAplikasi() {
   mulaiPengingat();
 }
 function keluar() {
-  // UI pindah SEKETIKA. Dulu fungsi ini await api('logout') dulu, jadi
-  // saat server Apps Script dingin/lambat tombol Keluar terasa mati
-  // sampai 90 detik. Logout server dikirim di belakang dengan token
-  // yang ditangkap sebelum sesi dibersihkan.
+  // UI pindah ke halaman awal PALING DULU, sebelum bersih-bersih apa pun.
+  // Kalau ada cleanup yang error atau server lambat, pengguna tetap
+  // sudah keluar. Bendera KUNCI_KELUAR membuat refresh sesudah Keluar
+  // tetap di halaman awal dan sesi tidak dipulihkan diam-diam.
   const tokenLama = sesi && sesi.token;
-  sesi = null; spesimenCache = ''; kelasData = null; kelasPilihan = '';
-  fotoDataUrl = ''; fotoMentah = null; posisi = null; arsipRows = []; muridRows = []; guruRows = [];
-  pilihanAnak = []; rekapGuruData = null; rekapMuridData = null; chatSibuk = false;
-  $('fotoSelfie').removeAttribute('src');
-  $('fotoSelfie').classList.add('tersembunyi');
-  $('chatIsi').innerHTML = ''; $('chatInput').value = '';
-  $('pin').value = '';
-  pesan('absenPesan', '', true); pesan('pesan', '', true); pesan('loginPesan', '', true);
-  sessionStorage.removeItem(KUNCI_SESI);
-  sessionStorage.removeItem(KUNCI_AKTIVITAS);
-  sessionStorage.removeItem('CERDAS_PREMIUM_HALAMAN');
+  generasiSesi++;
+  sesi = null;
+  try {
+    sessionStorage.setItem(KUNCI_KELUAR, '1');
+    sessionStorage.removeItem(KUNCI_SESI);
+    sessionStorage.removeItem(KUNCI_AKTIVITAS);
+    sessionStorage.removeItem('CERDAS_PREMIUM_HALAMAN');
+  } catch (e) {}
+  ['aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten',
+   'kotakLonceng','layarSelfie','layarScan'].forEach(id => {
+    const el = $(id); if (el) el.classList.add('tersembunyi');
+  });
+  document.body.classList.remove('kamera-terbuka');
+  $('awal').classList.remove('tersembunyi');
+  // Bersih-bersih sesudah UI pindah, semuanya dijaga try/catch.
+  try {
+    spesimenCache = ''; kelasData = null; kelasPilihan = '';
+    fotoDataUrl = ''; fotoMentah = null; posisi = null;
+    arsipRows = []; muridRows = []; guruRows = []; pilihanAnak = [];
+    rekapGuruData = null; rekapMuridData = null; chatSibuk = false;
+    $('fotoSelfie').removeAttribute('src');
+    $('fotoSelfie').classList.add('tersembunyi');
+    $('chatIsi').innerHTML = ''; $('chatInput').value = '';
+    $('pin').value = '';
+    pesan('absenPesan', '', true); pesan('pesan', '', true); pesan('loginPesan', '', true);
+  } catch (e) {}
   try { berhentiKamera(); } catch (e) {}
   try { berhentiScan(); } catch (e) {}
-  ['layarSelfie','layarScan'].forEach(id => { if ($(id)) $(id).classList.add('tersembunyi'); });
-  document.body.classList.remove('kamera-terbuka');
-  $('aplikasi').classList.add('tersembunyi');
-  ['btnPanduan','btnAsisten','kotakPanduan','kotakAsisten','kotakLonceng']
-    .forEach(id => $(id).classList.add('tersembunyi'));
-  $('login').classList.add('tersembunyi');
-  $('awal').classList.remove('tersembunyi');
   suaraSudah = false; perbaruiJam(); mainkanSuara();
   if (tokenLama && endpoint()) {
     fetch(endpoint(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -198,9 +210,10 @@ function keluar() {
       redirect: 'follow', keepalive: true }).catch(() => {});
   }
 }
-$('btnKeluar').onclick = keluar;
+window.__cerdasKeluar = keluar;
 
 function bukaPortal(nama) {
+  if (!sesi) { $('aplikasi').classList.add('tersembunyi'); $('awal').classList.remove('tersembunyi'); return; }
   const peran = (sesi && sesi.identitas.peran) || {};
   if ((nama === 'arsip' && !peran.arsip) || (nama === 'admin' && !peran.admin) ||
       (nama === 'guru' && !peran.guru) || (nama === 'kelas' && !peran.kelas)) nama = 'beranda';
@@ -250,8 +263,10 @@ subnav('admin', 'adminPanel', p => muatAdminPanel(p));
 
 /* ===== Beranda / dashboard ===== */
 async function muatDashboard() {
+  const gen = generasiSesi;
   try {
     const d = await api('dashboard', {});
+    if (!sesi || gen !== generasiSesi) return; // sudah Keluar saat data dimuat
     sesi.settings = d.settings || sesi.settings;
     const a = d.admin;
     if (a) {
@@ -1570,6 +1585,12 @@ isiTanggalAwal();
 muatBootstrap();
 (function pulihkanSesi() {
   try {
+    if (sessionStorage.getItem(KUNCI_KELUAR)) {
+      sessionStorage.removeItem(KUNCI_SESI);
+      sessionStorage.removeItem(KUNCI_AKTIVITAS);
+      sessionStorage.removeItem('CERDAS_PREMIUM_HALAMAN');
+      return;
+    }
     const mentah = sessionStorage.getItem(KUNCI_SESI);
     if (!mentah) return;
     const aktivitas = Number(sessionStorage.getItem(KUNCI_AKTIVITAS) || 0);
@@ -1580,7 +1601,9 @@ muatBootstrap();
       return;
     }
     sesi = JSON.parse(mentah);
+    const genPulih = generasiSesi;
     api('me', {}).then(hasil => {
+      if (genPulih !== generasiSesi || sessionStorage.getItem(KUNCI_KELUAR)) return;
       sesi.identitas = hasil.identitas;
       sesi.settings = hasil.settings;
       sessionStorage.setItem(KUNCI_SESI, JSON.stringify(sesi));

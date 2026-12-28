@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CERDAS — TK BKOW Purwaasih</title>
 <meta name="theme-color" content="#0b4f4a">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20261228-keluar2">
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 </head>
 <body>
@@ -86,7 +86,7 @@
       <div class="baris-tombol">
         <button id="btnLonceng" class="sekunder lonceng" type="button" aria-label="Pengingat absen">🔔</button>
         <button id="btnSegarkan" class="sekunder" type="button">↻ Segarkan</button>
-        <button id="btnKeluar" class="keluar-atas" type="button">🚪 Keluar</button>
+        <button id="btnKeluar" class="keluar-atas" type="button" onclick="keluarSekarang(event)">🚪 Keluar</button>
       </div>
     </header>
     <p id="pesan" class="msg" role="status"></p>
@@ -498,7 +498,26 @@
 
 <div id="areaCetak" class="area-cetak"></div>
 
-<script src="config.js"></script>
-<script src="app.js"></script>
+<script>
+/* Keluar darurat: mandiri dari app.js. Kalau app.js lama masih
+   tersimpan di cache browser, tombol Keluar tetap bekerja. */
+function keluarSekarang(e){
+  if(e){e.preventDefault();e.stopPropagation();}
+  if(window.__cerdasKeluar){window.__cerdasKeluar();return;}
+  try{sessionStorage.setItem('CERDAS_PREMIUM_KELUAR','1');
+      sessionStorage.removeItem('CERDAS_PREMIUM_SESI');
+      sessionStorage.removeItem('CERDAS_PREMIUM_AKTIVITAS');
+      sessionStorage.removeItem('CERDAS_PREMIUM_HALAMAN');}catch(_){}
+  document.querySelectorAll('video').forEach(function(v){
+    try{if(v.srcObject)v.srcObject.getTracks().forEach(function(t){t.stop();});v.pause();}catch(_){}});
+  ['aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten','kotakLonceng','layarSelfie','layarScan']
+    .forEach(function(id){var el=document.getElementById(id);if(el)el.classList.add('tersembunyi');});
+  document.body.classList.remove('kamera-terbuka');
+  var pin=document.getElementById('pin');if(pin)pin.value='';
+  var awal=document.getElementById('awal');if(awal)awal.classList.remove('tersembunyi');
+}
+</script>
+<script src="config.js?v=20261228-keluar2"></script>
+<script src="app.js?v=20261228-keluar2"></script>
 </body>
 </html>
