@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CERDAS — TK BKOW Purwaasih</title>
+<meta name="theme-color" content="#0b4f4a">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="awal" class="awal">
+  <div class="awal-kartu">
+    <div class="merek"><span class="logo">🎓</span><div><h1>CERDAS</h1><p>TK BKOW Purwaasih</p></div></div>
+    <p class="kepanjangan">Catatan Elektronik Rekap Data Administrasi Sekolah</p>
+    <p id="tanggalAwal" class="tanggal"></p>
+    <button id="btnLanjut" class="utama besar">Lanjutkan →</button>
+    <p class="catatan">Baju premium tahap 1 — fitur dan data tetap CERDAS yang sekarang.</p>
+  </div>
+</div>
+
+<main id="login" class="login tersembunyi">
+  <section class="login-kartu">
+    <div class="merek"><span class="logo">🎓</span><div><h1>Masuk CERDAS</h1><p>Pilih nama, lalu masukkan PIN pribadi</p></div></div>
+    <label>Nama
+      <select id="pilihanNama"><option value="">Memuat nama guru…</option></select>
+    </label>
+    <label>PIN
+      <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="PIN pribadi">
+    </label>
+    <button id="btnLogin" class="utama besar">Masuk</button>
+    <p id="loginPesan" class="pesan" role="status"></p>
+    <button id="btnEndpoint" class="tautan">Atur alamat sambungan</button>
+  </section>
+</main>
+
+<div id="aplikasi" class="aplikasi tersembunyi">
+  <aside class="samping">
+    <div class="merek kecil"><span class="logo">🎓</span><div><strong>CERDAS</strong><small>TK BKOW Purwaasih</small></div></div>
+    <nav id="menuPortal">
+      <button data-portal="beranda" class="aktif">🏠 Beranda</button>
+      <button data-portal="guru">👩‍🏫 Portal Guru</button>
+      <button data-portal="kelas">🧒 Portal Kelas</button>
+      <button data-portal="arsip">🗂️ Manajemen Arsip</button>
+      <button data-portal="admin">⚙️ Portal Admin</button>
+    </nav>
+    <button id="btnKeluar" class="keluar">🚪 Keluar</button>
+  </aside>
+
+  <section class="isi">
+    <header class="atas">
+      <div><h2 id="judulHalaman">Beranda</h2><p id="sapaan"></p></div>
+      <button id="btnSegarkan" class="sekunder">↻ Segarkan</button>
+    </header>
+    <p id="pesan" class="pesan" role="status"></p>
+
+    <section id="halaman-beranda" class="halaman">
+      <div id="kartuStatistik" class="statistik"></div>
+      <div class="panel"><h3>Hari ini</h3><div id="ringkasanHariIni">Memuat data asli…</div></div>
+      <div class="panel"><h3>Portal</h3><div class="grid-portal">
+        <button data-buka="guru">👩‍🏫<strong>Portal Guru</strong><span>Absen, pengajuan, riwayat</span></button>
+        <button data-buka="kelas">🧒<strong>Portal Kelas</strong><span>QR anak dan WA orang tua</span></button>
+        <button data-buka="arsip">🗂️<strong>Manajemen Arsip</strong><span>Surat dan rekap</span></button>
+        <button data-buka="admin">⚙️<strong>Portal Admin</strong><span>Dashboard dan pengaturan</span></button>
+      </div></div>
+    </section>
+
+    <section id="halaman-guru" class="halaman tersembunyi">
+      <div class="panel">
+        <h3>Absen Guru</h3>
+        <p>Selfie live dan GPS wajib sesuai pengaturan CERDAS asli.</p>
+        <div class="pilih-jenis">
+          <button id="jenisMasuk" class="aktif">🌅 Absen Masuk</button>
+          <button id="jenisPulang">🌇 Absen Pulang</button>
+        </div>
+        <video id="videoSelfie" autoplay playsinline muted class="tersembunyi"></video>
+        <canvas id="canvasSelfie" class="tersembunyi"></canvas>
+        <img id="fotoSelfie" alt="Pratinjau selfie bertimemark" class="tersembunyi">
+        <div class="baris-tombol">
+          <button id="btnKamera" class="utama">📷 Buka Kamera Selfie</button>
+          <label class="sekunder tombol-file">Pakai Kamera HP<input id="fileKamera" type="file" accept="image/*" capture="user" hidden></label>
+          <button id="btnJepret" class="utama tersembunyi">📸 Jepret Selfie</button>
+          <button id="btnFotoUlang" class="sekunder tersembunyi">🔄 Foto Ulang</button>
+          <button id="btnUnduhFoto" class="sekunder tersembunyi">⬇️ Unduh Foto Bertimemark</button>
+        </div>
+        <p id="statusGPS" class="catatan">GPS belum dibaca.</p>
+        <button id="btnKirimAbsen" class="utama besar" disabled>Kirim Absen</button>
+      </div>
+
+      <div class="panel">
+        <h3>Pengajuan Izin / Sakit / Cuti</h3>
+        <form id="formPengajuan">
+          <label>Jenis<select id="pengajuanJenis"><option>Izin</option><option>Sakit</option><option>Cuti</option></select></label>
+          <label>Tanggal mulai<input id="pengajuanMulai" type="date" required></label>
+          <label>Tanggal selesai<input id="pengajuanSelesai" type="date" required></label>
+          <label>Alasan<textarea id="pengajuanAlasan" required></textarea></label>
+          <button class="utama">Kirim Pengajuan</button>
+        </form>
+      </div>
+
+      <div class="panel"><h3>Riwayat Bulan Ini</h3><div id="riwayatGuru">Memuat…</div></div>
+    </section>
+
+    <section id="halaman-kelas" class="halaman tersembunyi"></section>
+    <section id="halaman-arsip" class="halaman tersembunyi"></section>
+    <section id="halaman-admin" class="halaman tersembunyi"></section>
+  </section>
+</div>
+
+<button id="btnPanduan" class="melayang kiri tersembunyi">📖<span>Panduan</span></button>
+<button id="btnAsisten" class="melayang kanan tersembunyi">💬<span>Asisten CERDAS</span></button>
+<div id="kotakPanduan" class="kotak tersembunyi"><button class="tutup" data-tutup="kotakPanduan">✕</button><h3>Panduan</h3><ol><li>Login nama + PIN sekali di awal.</li><li>Portal Guru untuk absen selfie dan GPS.</li><li>Refresh tetap di menu; diam 10 menit lalu refresh wajib login lagi.</li><li>Keluar selalu wajib login lagi.</li></ol></div>
+<div id="kotakAsisten" class="kotak kanan-kotak tersembunyi"><button class="tutup" data-tutup="kotakAsisten">✕</button><h3>Asisten CERDAS</h3><p>Asisten AI asli belum disambungkan di baju premium tahap 1. Gunakan CERDAS lama untuk Asisten CERDAS.</p></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
