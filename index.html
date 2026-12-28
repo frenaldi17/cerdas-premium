@@ -6,120 +6,479 @@
 <title>CERDAS — TK BKOW Purwaasih</title>
 <meta name="theme-color" content="#0b4f4a">
 <link rel="stylesheet" href="styles.css">
+<script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 </head>
 <body>
-<div id="awal" class="awal">
-  <div class="awal-kartu">
-    <div class="merek"><span class="logo">🎓</span><div><h1>CERDAS</h1><p>TK BKOW Purwaasih</p></div></div>
-    <p class="kepanjangan">Catatan Elektronik Rekap Data Administrasi Sekolah</p>
-    <p id="tanggalAwal" class="tanggal"></p>
-    <button id="btnDengarkan" class="sekunder" type="button">🔊 Dengarkan</button>
-    <button id="btnLanjut" class="utama besar" type="button">Lanjutkan →</button>
-    <audio id="audioSelamatDatang" src="suara-selamat-datang.mp3" preload="auto"></audio>
-    <p class="catatan">Baju premium tahap 1 — fitur dan data tetap CERDAS yang sekarang.</p>
-  </div>
+
+<!-- ===== Halaman awal: tampilan CERDAS lama persis ===== -->
+<div id="awal" class="splash">
+  <span class="awan" style="left:22px;top:26px">☁️</span><span class="awan" style="right:22px;top:52px">☁️</span>
+  <span class="bintang" style="left:64px;top:110px">★</span><span class="bintang" style="right:66px;top:118px">★</span>
+  <div class="splash-logo"><img src="logo-tk.png" alt="Logo TK BKOW Purwaasih"><img src="logo-kabupaten.png" alt="Logo Kabupaten Tasikmalaya"></div>
+  <div class="maskot">🎓</div>
+  <div class="splash-cerdas">CERDAS</div>
+  <div class="splash-sekolah">TK BKOW Purwaasih</div>
+  <div class="splash-kepanjangan">Catatan Elektronik Rekap Data Administrasi Sekolah</div>
+  <div id="splashTanggal" class="splash-tanggal"></div>
+  <div id="splashJam" class="splash-jam">--:--:--</div>
+  <div class="splash-footer">© 2026 TK BKOW Purwaasih · Sistem Administrasi Sekolah Digital</div>
+  <button id="btnDengarkan" class="btn-dengarkan" type="button">🔊 Dengarkan</button>
+  <button id="btnLanjut" class="btn-lanjut" type="button">Lanjutkan →</button>
+  <audio id="audioSelamatDatang" src="suara-selamat-datang.mp3" preload="auto"></audio>
 </div>
 
-<main id="login" class="login tersembunyi">
-  <section class="login-kartu">
-    <div class="merek"><span class="logo">🎓</span><div><h1>Masuk CERDAS</h1><p>Pilih nama, lalu masukkan PIN pribadi</p></div></div>
-    <label>Nama
+<!-- ===== Login: header + kartu CERDAS lama ===== -->
+<main id="login" class="tersembunyi">
+  <header class="header-lama">
+    <div class="brand">
+      <img src="logo-tk.png" alt="Logo TK BKOW Purwaasih">
+      <div class="brand-text">
+        <h1>CERDAS</h1>
+        <p class="tagline">Catatan Elektronik Rekap Data Administrasi Sekolah</p>
+        <p class="school">TK BKOW Purwaasih</p>
+      </div>
+      <img src="logo-kabupaten.png" alt="Logo Kabupaten Tasikmalaya">
+    </div>
+    <p id="loginTanggal" class="tanggal-line"></p>
+    <div class="clock" id="loginJam">--:--:--</div>
+    <div><span class="sapaan-jam" data-sapaan>Halo, selamat datang!</span></div>
+  </header>
+  <div class="pelangi"></div>
+  <section class="login-wrap">
+    <div class="card">
+      <h2>🔐 Masuk CERDAS</h2>
+      <p class="catatan">Pilih nama dan masukkan PIN pribadi</p>
+      <label for="pilihanNama">Nama</label>
       <select id="pilihanNama"><option value="">Memuat nama guru…</option></select>
-    </label>
-    <label>PIN
+      <label for="pin">PIN pribadi</label>
       <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="PIN pribadi">
-    </label>
-    <button id="btnLogin" class="utama besar">Masuk</button>
-    <p id="loginPesan" class="pesan" role="status"></p>
-    <button id="btnEndpoint" class="tautan">Atur alamat sambungan</button>
+      <button id="btnLogin" class="btn btn-masuk" type="button">🔐 Masuk</button>
+      <p id="loginPesan" class="msg" role="status"></p>
+      <button id="btnEndpoint" class="tautan" type="button">Atur alamat sambungan</button>
+    </div>
   </section>
 </main>
 
+<!-- ===== Aplikasi premium ===== -->
 <div id="aplikasi" class="aplikasi tersembunyi">
   <aside class="samping">
-    <div class="merek kecil"><span class="logo">🎓</span><div><strong>CERDAS</strong><small>TK BKOW Purwaasih</small></div></div>
+    <div class="brand-samping">
+      <div class="logo-dua"><img src="logo-tk.png" alt="Logo TK BKOW Purwaasih"><img src="logo-kabupaten.png" alt="Logo Kabupaten Tasikmalaya"></div>
+      <div class="cerdas-samping">CERDAS</div>
+      <div class="kepanjangan-samping">Catatan Elektronik Rekap Data<br>Administrasi Sekolah</div>
+      <div class="sekolah-samping">TK BKOW Purwaasih</div>
+      <div id="sampingTanggal" class="tanggal-samping"></div>
+      <div id="sampingJam" class="jam-samping">--:--:--</div>
+      <div><span class="sapaan-jam" data-sapaan>Halo, selamat datang!</span></div>
+    </div>
     <nav id="menuPortal">
-      <button data-portal="beranda" class="aktif">🏠 Beranda</button>
-      <button data-portal="guru">👩‍🏫 Portal Guru</button>
-      <button data-portal="kelas">🧒 Portal Kelas</button>
-      <button data-portal="arsip">🗂️ Manajemen Arsip</button>
-      <button data-portal="admin">⚙️ Portal Admin</button>
+      <button data-portal="beranda" class="aktif" type="button">🏠 Beranda</button>
+      <button data-portal="guru" type="button">👩‍🏫 Portal Guru</button>
+      <button data-portal="kelas" type="button">🧒 Portal Kelas</button>
+      <button data-portal="arsip" type="button">🗂️ Manajemen Arsip</button>
+      <button data-portal="admin" type="button">⚙️ Portal Admin</button>
     </nav>
   </aside>
 
   <section class="isi">
     <header class="atas">
       <div><h2 id="judulHalaman">Beranda</h2><p id="sapaan"></p></div>
-      <div class="baris-tombol"><button id="btnSegarkan" class="sekunder">↻ Segarkan</button><button id="btnKeluar" class="keluar-atas">🚪 Keluar</button></div>
+      <div class="baris-tombol">
+        <button id="btnLonceng" class="sekunder lonceng" type="button" aria-label="Pengingat absen">🔔</button>
+        <button id="btnSegarkan" class="sekunder" type="button">↻ Segarkan</button>
+        <button id="btnKeluar" class="keluar-atas" type="button">🚪 Keluar</button>
+      </div>
     </header>
-    <p id="pesan" class="pesan" role="status"></p>
+    <p id="pesan" class="msg" role="status"></p>
 
+    <!-- Beranda -->
     <section id="halaman-beranda" class="halaman">
       <div id="kartuStatistik" class="statistik"></div>
-      <div class="panel"><h3>Hari ini</h3><div id="ringkasanHariIni">Memuat data asli…</div></div>
+      <div class="panel"><h3>👩‍🏫 Guru Hari Ini</h3><div id="ringkasanHariIni" class="scroll">Memuat data asli…</div></div>
       <div class="panel"><h3>Portal</h3><div class="grid-portal">
-        <button data-buka="guru">👩‍🏫<strong>Portal Guru</strong><span>Absen, pengajuan, riwayat</span></button>
-        <button data-buka="kelas">🧒<strong>Portal Kelas</strong><span>QR anak dan WA orang tua</span></button>
-        <button data-buka="arsip">🗂️<strong>Manajemen Arsip</strong><span>Surat dan rekap</span></button>
-        <button data-buka="admin">⚙️<strong>Portal Admin</strong><span>Dashboard dan pengaturan</span></button>
+        <button data-buka="guru" type="button">👩‍🏫<strong>Portal Guru</strong><span>Absen, pengajuan, riwayat</span></button>
+        <button data-buka="kelas" type="button">🧒<strong>Portal Kelas</strong><span>QR anak dan WA orang tua</span></button>
+        <button data-buka="arsip" type="button">🗂️<strong>Manajemen Arsip</strong><span>Surat dan rekap</span></button>
+        <button data-buka="admin" type="button">⚙️<strong>Portal Admin</strong><span>Dashboard dan pengaturan</span></button>
       </div></div>
     </section>
 
+    <!-- Portal Guru -->
     <section id="halaman-guru" class="halaman tersembunyi">
-      <div class="panel">
-        <h3>Absen Guru</h3>
-        <p>Selfie live dan GPS wajib sesuai pengaturan CERDAS asli.</p>
+      <nav class="subnav">
+        <button data-guru="absen" class="aktif" type="button">📸 Absen</button>
+        <button data-guru="pengajuan" type="button">📝 Pengajuan</button>
+        <button data-guru="riwayat" type="button">📅 Riwayat</button>
+        <button data-guru="akun" type="button">🔑 PIN &amp; Foto Resmi</button>
+      </nav>
+      <div data-guru-panel="absen" class="panel">
+        <h3>📸 Absen Masuk / Pulang</h3>
+        <p class="catatan" id="absenHint"></p>
         <div class="pilih-jenis">
-          <button id="jenisMasuk" class="aktif">🌅 Absen Masuk</button>
-          <button id="jenisPulang">🌇 Absen Pulang</button>
+          <button id="jenisMasuk" class="aktif" type="button">🌅 Absen Masuk</button>
+          <button id="jenisPulang" type="button">🌇 Absen Pulang</button>
         </div>
         <video id="videoSelfie" autoplay playsinline muted class="tersembunyi"></video>
         <canvas id="canvasSelfie" class="tersembunyi"></canvas>
         <img id="fotoSelfie" alt="Pratinjau selfie bertimemark" class="tersembunyi">
         <div class="baris-tombol">
-          <button id="btnKamera" class="utama">📷 Buka Kamera Selfie</button>
-          <label class="sekunder tombol-file">Pakai Kamera HP<input id="fileKamera" type="file" accept="image/*" capture="user" hidden></label>
-          <button id="btnJepret" class="utama tersembunyi">📸 Jepret Selfie</button>
-          <button id="btnFotoUlang" class="sekunder tersembunyi">🔄 Foto Ulang</button>
-          <button id="btnUnduhFoto" class="sekunder tersembunyi">⬇️ Unduh Foto Bertimemark</button>
+          <button id="btnKamera" class="utama" type="button">📷 Buka Kamera Selfie</button>
+          <button id="btnBacaGPS" class="sekunder" type="button">📍 Baca GPS Lagi</button>
+          <button id="btnJepret" class="utama tersembunyi" type="button">📸 Jepret Selfie</button>
+          <button id="btnFotoUlang" class="sekunder tersembunyi" type="button">🔄 Ambil Ulang</button>
+          <button id="btnUnduhFoto" class="sekunder tersembunyi" type="button">⬇️ Unduh Foto Selfie Bertimemark</button>
         </div>
-        <p id="statusGPS" class="catatan">GPS belum dibaca.</p>
-        <button id="btnKirimAbsen" class="utama besar" disabled>Kirim Absen</button>
+        <p id="statusGPS" class="status-gps">GPS belum dibaca. Buka kamera selfie untuk membaca GPS.</p>
+        <p id="absenPesan" class="msg" role="status"></p>
+        <button id="btnKirimAbsen" class="btn btn-masuk besar" type="button" disabled>📨 Kirim Absen Masuk</button>
+        <p class="catatan" id="absenSyarat">Syarat kirim: foto selfie live + GPS terbaca di area sekolah.</p>
       </div>
-
-      <div class="panel">
-        <h3>Pengajuan Izin / Sakit / Cuti</h3>
+      <div data-guru-panel="pengajuan" class="panel tersembunyi">
+        <h3>📝 Pengajuan Izin / Sakit / Cuti</h3>
         <form id="formPengajuan">
           <label>Jenis<select id="pengajuanJenis"><option>Izin</option><option>Sakit</option><option>Cuti</option></select></label>
-          <label>Tanggal mulai<input id="pengajuanMulai" type="date" required></label>
-          <label>Tanggal selesai<input id="pengajuanSelesai" type="date" required></label>
-          <label>Alasan<textarea id="pengajuanAlasan" required></textarea></label>
-          <button class="utama">Kirim Pengajuan</button>
+          <div class="row"><label>Tanggal mulai<input id="pengajuanMulai" type="date" required></label>
+          <label>Tanggal selesai<input id="pengajuanSelesai" type="date" required></label></div>
+          <label>Alasan<input id="pengajuanAlasan" type="text" placeholder="mis. sakit, surat dokter menyusul" required></label>
+          <button class="btn btn-admin" type="submit">📨 Kirim Pengajuan</button>
+          <p id="pengajuanPesan" class="msg" role="status"></p>
         </form>
+        <h4>Pengajuan Saya</h4><div id="pengajuanSaya" class="scroll"></div>
       </div>
-
-      <div class="panel"><h3>Riwayat Bulan Ini</h3><div id="riwayatGuru">Memuat…</div></div>
+      <div data-guru-panel="riwayat" class="panel tersembunyi">
+        <h3>📅 Riwayat Absen Saya</h3>
+        <div class="row"><label>Bulan<input id="riwayatBulan" type="month"></label>
+        <button id="btnRiwayat" class="sekunder" type="button">👀 Tampilkan</button></div>
+        <div id="riwayatGuru" class="scroll">Memuat…</div>
+      </div>
+      <div data-guru-panel="akun" class="tersembunyi">
+        <div class="panel">
+          <h3>🔑 Ganti PIN Saya</h3>
+          <label>PIN baru<input id="pinBaru1" type="password" inputmode="numeric" maxlength="8" placeholder="Angka 4-8 digit"></label>
+          <label>Ulangi PIN baru<input id="pinBaru2" type="password" inputmode="numeric" maxlength="8" placeholder="Ketik ulang PIN baru"></label>
+          <button id="btnGantiPin" class="btn btn-masuk" type="button">💾 Simpan PIN Baru</button>
+          <p class="catatan">Sesudah PIN diganti, aplikasi kembali ke halaman awal dan login memakai PIN baru.</p>
+          <p id="gantiPinPesan" class="msg" role="status"></p>
+        </div>
+        <div class="panel">
+          <h3>🖼️ Foto Resmi Saya</h3>
+          <p class="catatan">Wajib latar belakang merah polos, wajah menghadap kamera, jelas dari dada ke atas, tanpa masker/kacamata hitam. Foto berlatar bukan merah ditolak otomatis.</p>
+          <img id="fotoResmiSaya" class="foto-resmi tersembunyi" alt="Foto resmi saya">
+          <label class="btn btn-masuk tombol-file">Pilih &amp; Upload Foto Resmi
+            <input id="fileFotoResmi" type="file" accept="image/*" hidden></label>
+          <p id="fotoResmiPesan" class="msg" role="status"></p>
+        </div>
+      </div>
     </section>
 
-    <section id="halaman-kelas" class="halaman tersembunyi"></section>
-    <section id="halaman-arsip" class="halaman tersembunyi"></section>
-    <section id="halaman-admin" class="halaman tersembunyi"></section>
+    <!-- Portal Kelas -->
+    <section id="halaman-kelas" class="halaman tersembunyi">
+      <div id="pilihKelasPanel" class="panel">
+        <h3>🍉🍒🍇 Pilih Kelas Dulu</h3>
+        <div class="pilih-kelas-grid">
+          <button class="pilih-kelas semangka" data-kelas="Kelas Semangka" type="button"><span>🍉</span>Kelas Semangka<small id="jmlSemangka"></small></button>
+          <button class="pilih-kelas ceri" data-kelas="Kelas Ceri" type="button"><span>🍒</span>Kelas Ceri<small id="jmlCeri"></small></button>
+          <button class="pilih-kelas anggur" data-kelas="Kelas Anggur" type="button"><span>🍇</span>Kelas Anggur<small id="jmlAnggur"></small></button>
+        </div>
+      </div>
+      <div id="kelasArea" class="tersembunyi">
+        <div class="panel baris-antar">
+          <strong id="kelasTerpilihNama"></strong>
+          <button id="btnGantiKelas" class="sekunder" type="button">🔄 Ganti Kelas</button>
+        </div>
+        <div class="panel">
+          <h3>📷 Pindai Kartu QR Anak</h3>
+          <p class="catatan" id="kelasInfo"></p>
+          <div class="pilih-jenis">
+            <button id="modeDatang" class="aktif" type="button">🎒 Anak Datang</button>
+            <button id="modePulang" type="button">🏡 Anak Pulang</button>
+          </div>
+          <div id="penjemputBox" class="tersembunyi">
+            <label>Dijemput oleh (isi sebelum pindai, boleh kosong)
+              <input id="penjemputInput" type="text" placeholder="mis. Ibu, Ayah, Nenek"></label>
+          </div>
+          <div class="kamera-wrap">
+            <video id="scanVideo" playsinline muted class="tersembunyi"></video>
+            <div id="popupTerbaca" class="popup-terbaca">✅ Terbaca</div>
+          </div>
+          <div class="baris-tombol">
+            <button id="btnScanKamera" class="utama" type="button">📷 Pindai dengan Kamera</button>
+            <button id="btnStopScan" class="sekunder tersembunyi" type="button">⏹️ Berhenti Memindai</button>
+          </div>
+          <div class="row">
+            <label>Atau ketik kode kartu<input id="kodeManualInput" type="text" placeholder="mis. M001"></label>
+            <button id="btnKodeManual" class="sekunder" type="button">📨 Kirim</button>
+          </div>
+          <p id="kelasPesan" class="msg" role="status"></p>
+          <a id="btnWaOrangTua" class="btn btn-download tersembunyi" href="#" target="_blank" rel="noopener">💬 Kirim WA ke Orang Tua</a>
+        </div>
+        <div class="panel">
+          <h3>🧒 Daftar Anak Hari Ini</h3>
+          <div id="daftarAnak"></div>
+        </div>
+        <div class="panel">
+          <h3>📝 Pengajuan Izin Anak</h3>
+          <p class="catatan">Orang tua izin lewat WA, guru yang mencatat di sini.</p>
+          <form id="formPengajuanAnak">
+            <label>Nama Anak<select id="paNama"><option value="">Memuat nama anak…</option></select></label>
+            <label>Kelas<input id="paKelas" type="text" readonly style="background:#f3ead2"></label>
+            <div class="row"><label>Tanggal<input id="paTanggal" type="date" required></label>
+            <label>Jenis<select id="paJenis"><option>Izin</option><option>Sakit</option></select></label></div>
+            <label>Alasan<input id="paAlasan" type="text" required></label>
+            <button class="btn btn-admin" type="submit">💾 Simpan Pengajuan Anak</button>
+            <p id="paPesan" class="msg" role="status"></p>
+          </form>
+          <div id="paList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Manajemen Arsip -->
+    <section id="halaman-arsip" class="halaman tersembunyi">
+      <nav class="subnav">
+        <button data-arsip="masuk" class="aktif" type="button">📥 Surat Masuk</button>
+        <button data-arsip="keluar" type="button">📤 Surat Keluar</button>
+        <button data-arsip="rekapguru" type="button">👩‍🏫 Rekap Guru</button>
+        <button data-arsip="rekapmurid" type="button">🧒 Rekap Murid</button>
+      </nav>
+      <p id="arsipPesan" class="msg" role="status"></p>
+
+      <div data-arsip-panel="masuk">
+        <div class="panel">
+          <h3>📥 Input Surat Masuk</h3>
+          <label>Nomor Surat<input id="smNomor" type="text" placeholder="mis. 421/Disdik/2026"></label>
+          <label>Tanggal Surat<input id="smTanggal" type="date"></label>
+          <label>Pengirim<input id="smPengirim" type="text" placeholder="mis. Dinas Pendidikan"></label>
+          <label>Perihal<input id="smPerihal" type="text"></label>
+          <label>Upload Surat (PDF)<input id="smFile" type="file" accept="application/pdf"></label>
+          <button id="btnSimpanSuratMasuk" class="btn btn-admin" type="button">💾 Simpan Surat Masuk</button>
+          <p class="catatan">Waktu input tercatat otomatis sesuai tanggal, bulan, tahun, dan jam saat surat disimpan.</p>
+        </div>
+        <div class="panel"><h3>📥 Daftar Surat Masuk</h3><div id="arsipMasukList" class="scroll">Memuat…</div></div>
+      </div>
+
+      <div data-arsip-panel="keluar" class="tersembunyi">
+        <div class="panel">
+          <h3>📤 Buat Surat Keluar</h3>
+          <label>Nomor Surat<input id="skNomor" type="text" placeholder="mis. 01/TK-BKOW/XII/2026"></label>
+          <label>Tanggal Surat<input id="skTanggal" type="date"></label>
+          <label>Tujuan Surat<input id="skTujuan" type="text" placeholder="mis. Dinas Pendidikan"></label>
+          <label>Perihal<input id="skPerihal" type="text"></label>
+          <button id="btnTemplateUndangan" class="btn btn-admin" type="button">📨 Pakai Template Surat Undangan</button>
+          <label>Isi Surat<textarea id="skIsi" rows="9" placeholder="Tulis isi surat di sini..."></textarea></label>
+          <label class="centang"><input type="checkbox" id="skSpesimen"> Tambahkan spesimen ttd dan cap sekolah</label>
+          <p class="catatan">Tidak dicentang berarti blok tanda tangan kosong untuk ttd dan cap basah.</p>
+          <h4>👁️ Preview Surat</h4>
+          <div id="skPreview" class="surat-preview"></div>
+          <div class="baris-tombol">
+            <button id="btnUnduhSurat" class="utama" type="button">⬇️ Unduh PDF Surat</button>
+            <button id="btnSimpanSuratKeluar" class="sekunder" type="button">💾 Simpan ke Arsip</button>
+          </div>
+        </div>
+        <div class="panel"><h3>📤 Daftar Surat Keluar</h3><div id="arsipKeluarList" class="scroll">Memuat…</div></div>
+      </div>
+
+      <div data-arsip-panel="rekapguru" class="tersembunyi">
+        <div class="panel no-print">
+          <h3>👩‍🏫 Rekap Guru</h3>
+          <div class="row"><label>Bulan<input id="rekapGuruBulan" type="month"></label>
+          <button id="btnRekapGuru" class="sekunder" type="button">👀 Tampilkan</button></div>
+          <label class="centang"><input type="checkbox" class="centang-spesimen"> Tambahkan spesimen ttd dan cap sekolah</label>
+          <button id="btnCetakRekapGuru" class="btn btn-admin" type="button">🖨️ Cetak / Unduh PDF</button>
+        </div>
+        <div id="rekapGuruArea" class="panel dokumen"></div>
+      </div>
+
+      <div data-arsip-panel="rekapmurid" class="tersembunyi">
+        <div class="panel no-print">
+          <h3>🧒 Rekap Murid</h3>
+          <div class="row"><label>Bulan<input id="rekapMuridBulan" type="month"></label>
+          <label>Kelas<select id="rekapMuridKelas">
+            <option value="Kelas Semangka">🍉 Kelas Semangka</option>
+            <option value="Kelas Ceri">🍒 Kelas Ceri</option>
+            <option value="Kelas Anggur">🍇 Kelas Anggur</option>
+            <option value="">🧒 Semua Kelas</option></select></label>
+          <button id="btnRekapMurid" class="sekunder" type="button">👀 Tampilkan</button></div>
+          <label class="centang"><input type="checkbox" class="centang-spesimen"> Tambahkan spesimen ttd dan cap sekolah</label>
+          <button id="btnCetakRekapMurid" class="btn btn-admin" type="button">🖨️ Cetak / Unduh PDF</button>
+        </div>
+        <div id="rekapMuridArea" class="panel dokumen"></div>
+      </div>
+
+      <button id="btnHapusTerpilih" class="btn btn-danger no-print" type="button">🗑️ Hapus Data Surat yang Dicentang</button>
+    </section>
+
+    <!-- Portal Admin -->
+    <section id="halaman-admin" class="halaman tersembunyi">
+      <nav class="subnav">
+        <button data-admin="dashboard" class="aktif" type="button">🏠 Dashboard</button>
+        <button data-admin="pengajuan" type="button">📝 Pengajuan</button>
+        <button data-admin="koreksi" type="button">✏️ Koreksi Absen</button>
+        <button data-admin="catat" type="button">🗒️ Catat Status</button>
+        <button data-admin="murid" type="button">🔳 Data Murid &amp; Barcode</button>
+        <button data-admin="guru" type="button">👩‍🏫 Guru</button>
+        <button data-admin="libur" type="button">🌴 Hari Libur</button>
+        <button data-admin="pengaturan" type="button">🔧 Pengaturan</button>
+      </nav>
+      <p id="adminPesan" class="msg" role="status"></p>
+
+      <div data-admin-panel="dashboard" class="panel">
+        <h3>🏠 Kehadiran Hari Ini</h3>
+        <div class="row"><label>Tanggal<input id="dashTanggal" type="date"></label>
+        <button id="btnDash" class="sekunder" type="button">👀 Tampilkan</button></div>
+        <div id="dashStatistik" class="statistik"></div>
+        <div id="dashTrend"></div>
+        <div id="dashDaftar" class="scroll"></div>
+      </div>
+
+      <div data-admin-panel="pengajuan" class="panel tersembunyi">
+        <h3>📝 Pengajuan Izin / Sakit / Cuti Masuk</h3>
+        <div id="adminPengajuanList" class="scroll">Memuat…</div>
+        <button id="btnMuatPengajuan" class="sekunder" type="button">🔄 Muat Ulang Pengajuan</button>
+      </div>
+
+      <div data-admin-panel="koreksi" class="panel tersembunyi">
+        <h3>✏️ Koreksi Absen</h3>
+        <label>Nama<select id="korNama"></select></label>
+        <div class="row"><label>Tanggal<input id="korTanggal" type="date"></label>
+        <button id="btnKorMuat" class="sekunder" type="button">📥 Muat Data</button></div>
+        <div class="row"><label>Jam masuk<input id="korMasuk" type="time"></label>
+        <label>Jam pulang<input id="korPulang" type="time"></label></div>
+        <label>Status<select id="korStatus"><option>Hadir</option><option>Terlambat</option><option>Izin</option><option>Sakit</option><option>Cuti</option><option>Alfa</option><option>Libur</option></select></label>
+        <label>Keterangan<input id="korKeterangan" type="text" placeholder="Keterangan pada catatan absensi"></label>
+        <label>Alasan koreksi (wajib)<input id="korAlasan" type="text" placeholder="mis. lupa absen pulang, dikonfirmasi guru ybs"></label>
+        <button id="btnKorSimpan" class="btn btn-admin" type="button">💾 Simpan Koreksi</button>
+      </div>
+
+      <div data-admin-panel="catat" class="panel tersembunyi">
+        <h3>🗒️ Catat Izin / Sakit / Cuti / Alfa</h3>
+        <label>Nama<select id="catatNama"></select></label>
+        <div class="row"><label>Tanggal<input id="catatTanggal" type="date"></label>
+        <label>Status<select id="catatStatus"><option>Izin</option><option>Sakit</option><option>Cuti</option><option>Alfa</option></select></label></div>
+        <label>Keterangan (opsional)<input id="catatKeterangan" type="text" placeholder="mis. sakit, surat dokter menyusul"></label>
+        <button id="btnCatatSimpan" class="btn btn-admin" type="button">💾 Simpan Status</button>
+      </div>
+
+      <div data-admin-panel="murid" class="tersembunyi">
+        <div class="panel"><h3>🔳 Data Murid &amp; Barcode</h3><div id="muridList" class="scroll">Memuat…</div></div>
+        <div class="panel">
+          <h4 id="muridFormJudul">Tambah Murid</h4>
+          <label>Nama anak<input id="muridNama" type="text" placeholder="Nama lengkap anak"></label>
+          <div class="row"><label>Kelas<select id="muridKelas">
+            <option value="Kelas Semangka">🍉 Kelas Semangka</option>
+            <option value="Kelas Ceri">🍒 Kelas Ceri</option>
+            <option value="Kelas Anggur">🍇 Kelas Anggur</option></select></label>
+          <label>Nama wali (boleh kosong)<input id="muridWali" type="text" placeholder="Nama orang tua/wali"></label></div>
+          <label>No. WhatsApp wali (boleh kosong)<input id="muridWa" type="text" inputmode="tel" placeholder="mis. 08xxxxxxxxxx"></label>
+          <label class="centang"><input type="checkbox" id="muridAktif" checked> Murid aktif</label>
+          <div class="baris-tombol">
+            <button id="btnSimpanMurid" class="utama" type="button">➕ Tambah Murid</button>
+            <button id="btnBatalMurid" class="sekunder tersembunyi" type="button">↩️ Batal Edit</button>
+          </div>
+          <h4>Cetak kartu barcode per kelas</h4>
+          <div class="pilih-kelas-grid">
+            <button class="pilih-kelas semangka" data-cetak-kartu="Kelas Semangka" type="button"><span>🍉</span>Semangka</button>
+            <button class="pilih-kelas ceri" data-cetak-kartu="Kelas Ceri" type="button"><span>🍒</span>Ceri</button>
+            <button class="pilih-kelas anggur" data-cetak-kartu="Kelas Anggur" type="button"><span>🍇</span>Anggur</button>
+          </div>
+          <button id="btnCetakKartuSemua" class="sekunder" type="button">🔳 Cetak Semua Kelas Sekaligus</button>
+        </div>
+      </div>
+
+      <div data-admin-panel="guru" class="tersembunyi">
+        <div class="panel"><h3>👩‍🏫 Data Guru &amp; Staf</h3><div id="guruList" class="scroll">Memuat…</div></div>
+        <div class="panel">
+          <h4 id="guruFormJudul">Tambah Guru/Staf</h4>
+          <label>Nama<input id="guruNama" type="text" placeholder="Nama lengkap"></label>
+          <div class="row"><label>Jabatan<input id="guruJabatan" type="text" placeholder="Kepala Sekolah / Guru Kelas / Bendahara Sekolah / dll"></label>
+          <label>PIN awal / reset PIN<input id="guruPin" type="password" inputmode="numeric" maxlength="8" placeholder="4-8 angka"></label></div>
+          <label>Nomor urutan (1 = Kepala Sekolah, 2 = Bendahara, 3 = Operator, dst)
+            <input id="guruUrutan" type="number" min="1" inputmode="numeric" placeholder="Kosongkan bila ikut prioritas jabatan"></label>
+          <label class="centang"><input type="checkbox" id="guruAktif" checked> Guru/staf aktif</label>
+          <div class="baris-tombol">
+            <button id="btnSimpanGuru" class="utama" type="button">➕ Tambah Guru/Staf</button>
+            <button id="btnBatalGuru" class="sekunder tersembunyi" type="button">↩️ Batal Edit</button>
+          </div>
+          <p class="catatan">PIN guru tidak pernah ditampilkan. Kosongkan kolom PIN bila PIN tidak diganti.</p>
+        </div>
+      </div>
+
+      <div data-admin-panel="libur" class="panel tersembunyi">
+        <h3>🌴 Hari Libur</h3>
+        <div id="liburList" class="scroll">Memuat…</div>
+        <div class="row"><label>Tanggal libur<input id="liburTanggal" type="date"></label>
+        <label>Keterangan<input id="liburKeterangan" type="text" placeholder="mis. Libur nasional"></label></div>
+        <button id="btnTambahLibur" class="btn btn-admin" type="button">➕ Tambah Hari Libur</button>
+        <h4>Libur semester (rentang tanggal)</h4>
+        <div class="row"><label>Dari tanggal<input id="liburMulai" type="date"></label>
+        <label>Sampai tanggal<input id="liburSelesai" type="date"></label></div>
+        <button id="btnLiburRentang" class="btn btn-admin" type="button">🏖️ Masukkan Libur Semester Sekali Klik</button>
+      </div>
+
+      <div data-admin-panel="pengaturan" class="panel tersembunyi">
+        <h3>🔧 Pengaturan</h3>
+        <label>Nama sekolah<input id="setNamaSekolah" type="text"></label>
+        <div class="row"><label>Jam masuk<input id="setJamMasuk" type="time"></label>
+        <label>Jam pulang<input id="setJamPulang" type="time"></label></div>
+        <label>Toleransi terlambat (menit)<input id="setToleransi" type="number" min="0"></label>
+        <label>Wajib GPS di area sekolah?<select id="setGPS"><option value="TIDAK">Tidak</option><option value="YA">Ya</option></select></label>
+        <div class="row"><label>Latitude sekolah<input id="setLat" type="text" placeholder="-7.xxxxxx"></label>
+        <label>Longitude sekolah<input id="setLng" type="text" placeholder="108.xxxxxx"></label></div>
+        <label>Radius GPS (meter)<input id="setRadius" type="number" min="20"></label>
+        <label>Wajib selfie?<select id="setSelfie"><option value="TIDAK">Tidak</option><option value="YA">Ya</option></select></label>
+        <label>Hari kerja<select id="setHariKerja">
+          <option>Senin-Jumat</option><option>Senin-Sabtu</option><option>Senin-Minggu</option></select></label>
+        <label>Nama kepala sekolah (untuk tanda tangan rekap)<input id="setKepala" type="text" placeholder="Nama lengkap kepala sekolah"></label>
+        <label>NIP kepala sekolah<input id="setNipKepala" type="text" placeholder="NIP kepala sekolah"></label>
+        <button id="btnSimpanPengaturan" class="btn btn-admin" type="button">💾 Simpan Pengaturan</button>
+        <h4>Asisten CERDAS (AI Gemini)</h4>
+        <p class="catatan" id="aiStatus">Status kunci AI: memeriksa…</p>
+        <label>Kunci AI baru (kosongkan lalu simpan untuk menghapus)
+          <input id="aiKunci" type="password" autocomplete="off" placeholder="Tempel kunci dari Google AI Studio"></label>
+        <div class="baris-tombol">
+          <button id="btnSimpanKunciAI" class="utama" type="button">💾 Simpan Kunci AI</button>
+          <button id="btnTesAI" class="sekunder" type="button">🧪 Tes AI</button>
+        </div>
+      </div>
+    </section>
   </section>
 </div>
 
+<!-- Panduan / Asisten / Lonceng -->
 <button id="btnPanduan" class="melayang kiri tersembunyi" type="button" aria-expanded="false">📖<span>Panduan</span></button>
-<button id="btnAsisten" class="melayang kanan tersembunyi" type="button" aria-expanded="false" aria-controls="kotakAsisten">💬<span>Asisten CERDAS</span></button>
-<div id="kotakPanduan" class="kotak tersembunyi"><button class="tutup" data-tutup="kotakPanduan" type="button">✕</button><h3>Panduan</h3><ol><li>Login nama + PIN sekali di awal.</li><li>Portal Guru untuk absen selfie dan GPS.</li><li>Refresh tetap di menu; diam 10 menit lalu refresh wajib login lagi.</li><li>Keluar selalu wajib login lagi.</li></ol></div>
+<button id="btnAsisten" class="melayang kanan tersembunyi" type="button" aria-expanded="false" aria-controls="kotakAsisten">
+  <img src="asisten-cerdas.jpg" alt="Asisten CERDAS"><span>Asisten CERDAS</span></button>
+
+<div id="kotakPanduan" class="kotak tersembunyi">
+  <button class="tutup" data-tutup="kotakPanduan" type="button" aria-label="Tutup Panduan">✕</button>
+  <h3>📖 Panduan CERDAS</h3>
+  <input id="panduanCari" type="search" placeholder="Cari panduan…">
+  <div id="panduanIsi"></div>
+</div>
+
+<div id="kotakLonceng" class="kotak kanan-kotak tersembunyi">
+  <button class="tutup" data-tutup="kotakLonceng" type="button" aria-label="Tutup pengingat">✕</button>
+  <h3>🔔 Pengingat Absen</h3>
+  <label class="centang"><input type="checkbox" id="ingatAktif"> Aktifkan pengingat di browser ini</label>
+  <div class="row"><label>Pengingat masuk<input id="ingatMasuk" type="time" value="07:15"></label>
+  <label>Pengingat pulang<input id="ingatPulang" type="time" value="14:05"></label></div>
+  <button id="btnSimpanIngat" class="btn btn-admin" type="button">💾 Simpan Pengingat</button>
+  <p class="catatan">Pengingat web hanya bunyi Senin–Jumat saat halaman CERDAS ini terbuka di browser ini. Untuk pengingat yang tetap jalan walau aplikasi ditutup, pakai APK CERDAS.</p>
+  <p id="ingatPesan" class="msg" role="status"></p>
+</div>
+
 <div id="kotakAsisten" class="kotak kanan-kotak kotak-asisten tersembunyi">
   <button class="tutup" data-tutup="kotakAsisten" type="button" aria-label="Tutup Asisten CERDAS">✕</button>
-  <h3>Asisten CERDAS</h3>
-  <p class="catatan">AI Gemini · siap membantu</p>
+  <div class="asisten-kepala"><img src="asisten-cerdas.jpg" alt="Asisten CERDAS">
+    <div><h3>Asisten CERDAS</h3><p class="catatan">AI Gemini · siap membantu</p></div></div>
   <div id="chatIsi" class="chat-isi" aria-live="polite"></div>
   <form id="formAsisten" class="chat-kirim">
     <input id="chatInput" type="text" placeholder="Tanya CERDAS di sini…" autocomplete="off" maxlength="1000">
     <button id="btnKirimChat" class="utama" type="submit">Kirim</button>
   </form>
 </div>
+
+<div id="areaCetak" class="area-cetak"></div>
 
 <script src="config.js"></script>
 <script src="app.js"></script>
