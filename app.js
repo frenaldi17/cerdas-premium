@@ -646,9 +646,16 @@ function normalWa(nomor) {
   else if (n.startsWith('8')) n = '62' + n;
   return n;
 }
+
+const IKON_WA = '<svg class="ikon-wa" viewBox="0 0 32 32" aria-hidden="true" focusable="false">' +
+  '<path fill="currentColor" d="M16 3C9.4 3 4 8.3 4 14.9c0 2.6.8 5 2.4 7.1L4 29l7.3-2.3c1.4.8 3 1.2 4.7 1.2 6.6 0 12-5.3 12-11.9S22.6 3 16 3zm0 21.8c-1.5 0-3-.4-4.3-1.2l-.3-.2-3.2 1 1-3.1-.2-.3c-.9-1.4-1.4-3-1.4-4.7C7.6 11.2 11.4 7.5 16 7.5s8.4 3.7 8.4 8.4-3.8 8.9-8.4 8.9zm4.6-6.2c-.3-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-2.3-1.1-3.8-2.4-4.7-4-.2-.3 0-.5.2-.7l.5-.6c.1-.2.1-.4 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.9.9-1.1 2.2-.3 3.9 1 2.1 2.6 4 4.8 5.3 1.8 1.1 2.6 1.2 3.5 1 .6-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2 0-.1-.2-.2-.5-.3z"/></svg>';
+function labelWa(nama) {
+  return IKON_WA + '<span>Kirim WA ke Orang Tua ' + esc(nama) + '</span>';
+}
 function tampilHasilAnak(hasil, mode) {
+  // Pop-up nama + tombol WA tampil dulu; gambar ulang daftar anak yang
+  // berat menyusul di frame berikutnya supaya tidak menahan pop-up.
   kelasData = hasil.data || kelasData;
-  gambarPilihKelas(); gambarKelas();
   const jam = mode === 'pulang' ? hasil.jamPulang : hasil.jamDatang;
   pesan('kelasPesan', hasil.nama + ' (' + hasil.kelas + ') tercatat ' +
     (mode === 'pulang' ? 'pulang' : 'datang') + (jam ? ' pukul ' + jam : '') +
@@ -664,10 +671,11 @@ function tampilHasilAnak(hasil, mode) {
       : 'Assalamu’alaikum Bapak/Ibu ' + (hasil.wali || '') + ', Ananda ' + hasil.nama +
         ' (' + hasil.kelas + ') sudah tiba di TK BKOW Purwaasih pukul ' + jamWa + '. Terima kasih.';
     btn.href = 'https://wa.me/' + wa + '?text=' + encodeURIComponent(teks);
-    btn.textContent = '💬 Kirim WA ke Orang Tua ' + hasil.nama;
+    btn.innerHTML = labelWa(hasil.nama);
     btn.classList.remove('tersembunyi');
     btn.scrollIntoView({behavior:'smooth', block:'nearest'});
   } else btn.classList.add('tersembunyi');
+  requestAnimationFrame(() => { gambarPilihKelas(); gambarKelas(); });
 }
 function popupAnak(teks, sukses) {
   const pop = $('popupTerbaca');
@@ -677,8 +685,26 @@ function popupAnak(teks, sukses) {
   clearTimeout(popupAnak._t);
   popupAnak._t = setTimeout(() => pop.classList.remove('tampil'), sukses ? 3200 : 4500);
 }
+function anakDariKode(kode) {
+  // Nama pemilik barcode dicari dari data murid yang sudah termuat dari
+  // server saat Portal Kelas dibuka, jadi pop-up bisa tampil seketika
+  // tanpa menunggu jawaban server yang sekalian memuat ulang daftar.
+  let id = String(kode || '').trim();
+  const m = id.match(/[?&]kode=([A-Za-z0-9-]+)/);
+  if (m) id = m[1];
+  id = id.replace(/^(CERIA|CERDAS)-MURID:/i, '').trim().toUpperCase();
+  return ((kelasData && kelasData.murid) || []).find(x =>
+    String(x.id).toUpperCase() === id) || null;
+}
 async function kirimKode(kode) {
   const mode = kelasMode;
+  const anak = anakDariKode(kode);
+  if (anak && anak.kelas === kelasPilihan) {
+    popupAnak(mode === 'pulang' ? '👋 Sampai jumpa, ' + anak.nama
+      : '🎒 Selamat datang, ' + anak.nama, true);
+  } else if (!anak) {
+    popupAnak('⏳ Memproses kartu…', true);
+  }
   try {
     const hasil = await api('kelas.scan', { kode, mode,
       penjemput: $('penjemputInput').value.trim(), kelasDipilih: kelasPilihan });
@@ -710,7 +736,7 @@ async function catatManual(idMurid, status) {
           'Assalamu’alaikum Bapak/Ibu ' + (hasil.wali || '') + ', Ananda ' + hasil.nama +
           ' (' + hasil.kelas + ') hari ini tercatat ' + status +
           ' di TK BKOW Purwaasih. Terima kasih.');
-        btn.textContent = '💬 Kirim WA ke Orang Tua ' + hasil.nama;
+        btn.innerHTML = labelWa(hasil.nama);
         btn.classList.remove('tersembunyi');
       } else btn.classList.add('tersembunyi');
     }
@@ -721,25 +747,65 @@ $('btnKodeManual').onclick = () => {
   if (kode) { kirimKode(kode); $('kodeManualInput').value = ''; }
 };
 let ctxBip = null;
+function jembatanApk() {
+  // Nanti di APK: window.CerdasAndroid / window.Android menyediakan
+  // getar + bip native yang jauh lebih kuat dari web.
+  const j = window.CerdasAndroid || window.Android || null;
+  return j && (typeof j.getarBip === 'function' || typeof j.vibrateBeep === 'function' ||
+    typeof j.qrTerbaca === 'function') ? j : null;
+}
 function siapkanBip() {
   try {
     if (!ctxBip) ctxBip = new (window.AudioContext || window.webkitAudioContext)();
     if (ctxBip.state === 'suspended') ctxBip.resume();
   } catch (e) {}
+  return ctxBip;
+}
+function bunyiBip(kuat) {
+  const ctx = siapkanBip();
+  if (!ctx) return;
+  const main = () => {
+    try {
+      const t = ctx.currentTime;
+      // Dua nada kasir pendek, gelombang kotak + gain besar supaya
+      // terdengar di speaker HP (nada sine pelan kemarin tidak terdengar).
+      [[1568, 0], [2093, 0.11]].forEach(([freq, jeda]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = freq; o.type = 'square';
+        g.gain.setValueAtTime(kuat ? 0.32 : 0.12, t + jeda);
+        g.gain.exponentialRampToValueAtTime(0.001, t + jeda + 0.1);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t + jeda); o.stop(t + jeda + 0.12);
+      });
+    } catch (e) {}
+  };
+  if (ctx.state === 'suspended') ctx.resume().then(main).catch(main);
+  else main();
+}
+function getarDuaKali() {
+  const j = jembatanApk();
+  if (j) {
+    try {
+      if (j.getarBip) { j.getarBip(); return true; }
+      if (j.vibrateBeep) { j.vibrateBeep(); return true; }
+      if (j.qrTerbaca) { j.qrTerbaca(); return true; }
+    } catch (e) {}
+  }
+  try { return !!(navigator.vibrate && navigator.vibrate([300, 120, 300])); }
+  catch (e) { return false; }
 }
 function bipTerbaca() {
-  try {
-    siapkanBip();
-    const ctx = ctxBip;
-    if (!ctx) throw new Error('audio tidak tersedia');
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.value = 1568; o.type = 'sine';
-    g.gain.setValueAtTime(0.18, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
-    o.connect(g); g.connect(ctx.destination);
-    o.start(); o.stop(ctx.currentTime + 0.24);
-  } catch (e) {}
-  if (navigator.vibrate) navigator.vibrate([180, 90, 180]);
+  // Dipanggil langsung saat QR terbaca, sebelum menunggu server.
+  const native = getarDuaKali();
+  if (!native) bunyiBip(true);
+}
+function ujiGetarBipDariKetukan() {
+  // Dari ketukan guru membuka kamera: izin bunyi/getar browser masih
+  // segar di sini. Bunyi uji pendek + getar pendek membuktikan speaker
+  // dan getar HP hidup sebelum anak pertama dipindai.
+  siapkanBip();
+  const j = jembatanApk();
+  if (!j) { bunyiBip(false); try { navigator.vibrate && navigator.vibrate(80); } catch (e) {} }
 }
 function berhentiScan() {
   if (streamScan) streamScan.getTracks().forEach(t => t.stop());
@@ -751,7 +817,7 @@ function berhentiScan() {
 }
 $('btnStopScan').onclick = berhentiScan;
 $('btnScanKamera').onclick = async () => {
-  siapkanBip(); // dari ketukan guru: AudioContext boleh bunyi nanti
+  ujiGetarBipDariKetukan(); // dari ketukan guru: bunyi uji + getar pendek
   if (typeof jsQR === 'undefined') {
     return pesan('kelasPesan', 'Pemindai QR belum termuat. Periksa internet, atau ketik kode kartu.', false);
   }
@@ -778,7 +844,6 @@ $('btnScanKamera').onclick = async () => {
           if (!(kode.data === scanTerakhir.kode && sekarang - scanTerakhir.waktu < 4000)) {
             scanTerakhir = { kode: kode.data, waktu: sekarang };
             bipTerbaca();
-            popupAnak('⏳ Memproses kartu…', true);
             kirimKode(kode.data);
           }
         }
@@ -846,8 +911,8 @@ function ttdHtml(tanggalIso, nama, nip, spesimen) {
     '<p>Ciawi, ' + esc(tanggalIndo(tanggalIso || hariIni())) + '</p>' +
     '<p>Kepala Sekolah,</p>' +
     (spesimen ? '<img src="' + spesimen + '" alt="Spesimen tanda tangan dan cap">' : '<div style="height:110px"></div>') +
-    '<p class="nama-ttd">' + esc(nama || '(........................................)') +
-    (nip ? '<br>NIP. ' + esc(nip) : '') + '</p></div></div>';
+    '<p class="nama-ttd">' + esc(nama || '(........................................)') + '</p>' +
+    (nip ? '<p class="nip-ttd">NIP. ' + esc(nip) + '</p>' : '') + '</div></div>';
 }
 async function muatArsip() {
   try {
@@ -956,6 +1021,7 @@ function cetakHtml(html, judul, jenis) {
     '.ttd p{margin:2px 0}' +
     '.ttd img{display:block;width:190px;max-width:80%;height:auto;margin:2px auto -18px}' +
     '.ttd .nama-ttd{font-weight:700;text-decoration:underline}' +
+    '.ttd .nip-ttd{font-weight:400;text-decoration:none}' +
     '</style></head><body>' +
     html + '<script>window.onload=function(){setTimeout(function(){window.print()},350)}<\/script></body></html>');
   w.document.close();

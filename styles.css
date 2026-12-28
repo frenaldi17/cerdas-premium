@@ -175,4 +175,7 @@ th{color:var(--teal);background:var(--teal-soft)}
 .ttd p{margin:2px 0}
 .ttd img{width:190px;max-width:80%;margin:2px auto -18px}
 .ttd .nama-ttd{font-weight:700;text-decoration:underline}
-#btnWaOrangTua{margin-top:12px;font-size:16px;padding:14px 20px}
+.ttd .nip-ttd{font-weight:400;text-decoration:none}
+#btnWaOrangTua{margin-top:12px;font-size:16px;padding:14px 20px;background:#25d366;color:#fff;border:2px solid #1da851;display:inline-flex;align-items:center;gap:10px;justify-content:center}
+#btnWaOrangTua.tersembunyi{display:none}
+.ikon-wa{width:24px;height:24px;flex:0 0 auto}
