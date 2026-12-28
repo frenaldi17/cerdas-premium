@@ -165,24 +165,38 @@ function masukAplikasi() {
   bukaPortal(tersimpan);
   mulaiPengingat();
 }
-async function keluar() {
-  try { await api('logout'); } catch (e) {}
+function keluar() {
+  // UI pindah SEKETIKA. Dulu fungsi ini await api('logout') dulu, jadi
+  // saat server Apps Script dingin/lambat tombol Keluar terasa mati
+  // sampai 90 detik. Logout server dikirim di belakang dengan token
+  // yang ditangkap sebelum sesi dibersihkan.
+  const tokenLama = sesi && sesi.token;
   sesi = null; spesimenCache = ''; kelasData = null; kelasPilihan = '';
   fotoDataUrl = ''; fotoMentah = null; posisi = null; arsipRows = []; muridRows = []; guruRows = [];
+  pilihanAnak = []; rekapGuruData = null; rekapMuridData = null; chatSibuk = false;
+  $('fotoSelfie').removeAttribute('src');
   $('fotoSelfie').classList.add('tersembunyi');
-  $('chatIsi').innerHTML = '';
+  $('chatIsi').innerHTML = ''; $('chatInput').value = '';
+  $('pin').value = '';
   pesan('absenPesan', '', true); pesan('pesan', '', true); pesan('loginPesan', '', true);
-  perbaruiStatusKirim();
   sessionStorage.removeItem(KUNCI_SESI);
   sessionStorage.removeItem(KUNCI_AKTIVITAS);
   sessionStorage.removeItem('CERDAS_PREMIUM_HALAMAN');
-  berhentiKamera(); berhentiScan();
+  try { berhentiKamera(); } catch (e) {}
+  try { berhentiScan(); } catch (e) {}
+  ['layarSelfie','layarScan'].forEach(id => { if ($(id)) $(id).classList.add('tersembunyi'); });
+  document.body.classList.remove('kamera-terbuka');
   $('aplikasi').classList.add('tersembunyi');
   ['btnPanduan','btnAsisten','kotakPanduan','kotakAsisten','kotakLonceng']
     .forEach(id => $(id).classList.add('tersembunyi'));
   $('login').classList.add('tersembunyi');
   $('awal').classList.remove('tersembunyi');
-  suaraSudah = false; perbaruiJam();
+  suaraSudah = false; perbaruiJam(); mainkanSuara();
+  if (tokenLama && endpoint()) {
+    fetch(endpoint(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ aksi: 'logout', data: {}, token: tokenLama }),
+      redirect: 'follow', keepalive: true }).catch(() => {});
+  }
 }
 $('btnKeluar').onclick = keluar;
 
@@ -661,7 +675,16 @@ function labelWa(nama) {
 function tampilHasilAnak(hasil, mode) {
   // Pop-up nama + tombol WA tampil dulu; gambar ulang daftar anak yang
   // berat menyusul di frame berikutnya supaya tidak menahan pop-up.
-  kelasData = hasil.data || kelasData;
+  if (hasil.data) kelasData = hasil.data;
+  else if (kelasData && kelasData.murid) {
+    const baris = kelasData.murid.find(m => m.nama === hasil.nama && m.kelas === hasil.kelas);
+    if (baris) {
+      baris.status = hasil.status || 'Hadir';
+      if (hasil.jamDatang) baris.jamDatang = hasil.jamDatang;
+      if (hasil.jamPulang) baris.jamPulang = hasil.jamPulang;
+      if (hasil.penjemput) baris.penjemput = hasil.penjemput;
+    }
+  }
   const jam = mode === 'pulang' ? hasil.jamPulang : hasil.jamDatang;
   pesan('kelasPesan', hasil.nama + ' (' + hasil.kelas + ') tercatat ' +
     (mode === 'pulang' ? 'pulang' : 'datang') + (jam ? ' pukul ' + jam : '') +
@@ -727,7 +750,8 @@ async function catatManual(idMurid, status) {
   try {
     const hasil = await api('kelas.manual', { idMurid, status,
       penjemput: status === 'Hadir' && kelasMode === 'pulang' ? $('penjemputInput').value.trim() : '' });
-    kelasData = hasil.data || kelasData;
+    if (hasil.data) kelasData = hasil.data;
+    else if (kelasData && kelasData.murid) { const b = kelasData.murid.find(m => m.id === idMurid); if (b) { b.status = hasil.status; if (hasil.jamDatang) b.jamDatang = hasil.jamDatang; if (hasil.jamPulang) b.jamPulang = hasil.jamPulang; if (hasil.penjemput) b.penjemput = hasil.penjemput; } }
     gambarPilihKelas(); gambarKelas();
     pesan('kelasPesan', hasil.nama + ' tercatat ' + status + '.', true);
     if (status === 'Hadir') {
@@ -841,13 +865,22 @@ $('btnScanKamera').onclick = async () => {
     $('btnScanKamera').classList.add('tersembunyi');
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    // Satset: frame diperkecil maks 640px (dulu resolusi penuh tiap
+    // frame, berat di HP) dan jsQR tanpa inversionAttempts.
+    let detektor = null;
+    try { if ('BarcodeDetector' in window) detektor = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {}
+    let terakhirCek = 0, deteksiJalan = false;
     const putaran = () => {
       if (!streamScan) return;
-      if (v.readyState === v.HAVE_ENOUGH_DATA && v.videoWidth) {
-        canvas.width = v.videoWidth; canvas.height = v.videoHeight;
-        ctx.drawImage(v, 0, 0);
-        const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const kode = jsQR(img.data, img.width, img.height);
+      const kini = Date.now();
+      if (v.readyState === v.HAVE_ENOUGH_DATA && v.videoWidth && kini - terakhirCek >= 60 && !deteksiJalan) {
+        terakhirCek = kini;
+        const skala = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight));
+        canvas.width = Math.round(v.videoWidth * skala);
+        canvas.height = Math.round(v.videoHeight * skala);
+        ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+        const proses = (dataKode) => {
+          const kode = dataKode ? { data: dataKode } : null;
         if (kode && kode.data && !scanSelesai) {
           const sekarang = Date.now();
           if (!(kode.data === scanTerakhir.kode && sekarang - scanTerakhir.waktu < 4000)) {
@@ -857,8 +890,25 @@ $('btnScanKamera').onclick = async () => {
             // Pop-up nama anak tampil di atas kamera dulu, baru balik
             // ke Portal Kelas tempat tombol WA orang tua menunggu.
             kirimKode(kode.data);
-            setTimeout(berhentiScan, 2200);
+            setTimeout(berhentiScan, 1600);
           }
+        }
+        };
+        if (detektor) {
+          deteksiJalan = true;
+          detektor.detect(canvas).then(hasil => {
+            deteksiJalan = false;
+            if (hasil && hasil[0] && hasil[0].rawValue) proses(hasil[0].rawValue);
+            else {
+              const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              const k = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+              if (k && k.data) proses(k.data);
+            }
+          }).catch(() => { deteksiJalan = false; });
+        } else {
+          const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const k = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+          if (k && k.data) proses(k.data);
         }
       }
       requestAnimationFrame(putaran);
