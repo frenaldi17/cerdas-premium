@@ -350,18 +350,26 @@ async function bukaKamera() {
       video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
     const v = $('videoSelfie');
     v.srcObject = streamSelfie;
-    v.classList.remove('tersembunyi');
-    $('fotoSelfie').classList.add('tersembunyi');
-    $('btnJepret').classList.remove('tersembunyi');
-    $('btnFotoUlang').classList.add('tersembunyi');
-    $('btnUnduhFoto').classList.add('tersembunyi');
-    fotoDataUrl = '';
+    await v.play().catch(() => {});
+    // Layar khusus kamera penuh kayak CERDAS lama; foto lama baru
+    // diganti sesudah jepret, jadi Batal tidak menghapus foto sebelumnya.
+    $('layarSelfieInfo').textContent = 'Absen ' + (jenisAbsen === 'pulang' ? 'Pulang' : 'Masuk') +
+      ' • ' + (sesi && sesi.identitas ? sesi.identitas.nama : 'CERDAS');
+    $('layarSelfie').classList.remove('tersembunyi');
+    document.body.classList.add('kamera-terbuka');
     perbaruiStatusKirim();
   } catch (e) {
-    pesan('absenPesan', 'Kamera tidak bisa dibuka. Izinkan kamera untuk situs ini di pengaturan browser, lalu coba lagi.', false);
+    tutupLayarSelfie();
+    pesan('absenPesan', 'Kamera tidak bisa dibuka. Izin kamera ditolak atau kamera dipakai aplikasi lain. Izinkan kamera untuk situs ini di pengaturan browser, lalu ketuk Buka Kamera Selfie lagi.', false);
   }
 }
+function tutupLayarSelfie() {
+  berhentiKamera();
+  $('layarSelfie').classList.add('tersembunyi');
+  document.body.classList.remove('kamera-terbuka');
+}
 $('btnKamera').onclick = bukaKamera;
+$('btnBatalSelfie').onclick = () => { tutupLayarSelfie(); pesan('absenPesan', 'Kamera ditutup. Foto sebelumnya tidak berubah.', true); };
 $('btnBacaGPS').onclick = () => { pesan('absenPesan', '', true); bacaGPS(); };
 $('btnFotoUlang').onclick = bukaKamera;
 
@@ -449,10 +457,8 @@ $('btnJepret').onclick = () => {
   fotoMentah = document.createElement('canvas');
   fotoMentah.width = v.videoWidth; fotoMentah.height = v.videoHeight;
   fotoMentah.getContext('2d').drawImage(v, 0, 0);
-  berhentiKamera();
-  v.classList.add('tersembunyi');
+  tutupLayarSelfie();
   $('fotoSelfie').classList.remove('tersembunyi');
-  $('btnJepret').classList.add('tersembunyi');
   $('btnFotoUlang').classList.remove('tersembunyi');
   $('btnUnduhFoto').classList.remove('tersembunyi');
   jepretUlangTimemark();
@@ -807,12 +813,12 @@ function ujiGetarBipDariKetukan() {
   const j = jembatanApk();
   if (!j) { bunyiBip(false); try { navigator.vibrate && navigator.vibrate(80); } catch (e) {} }
 }
+let scanSelesai = false;
 function berhentiScan() {
   if (streamScan) streamScan.getTracks().forEach(t => t.stop());
   streamScan = null;
-  const v = $('scanVideo');
-  if (v) v.classList.add('tersembunyi');
-  $('btnStopScan').classList.add('tersembunyi');
+  $('layarScan').classList.add('tersembunyi');
+  document.body.classList.remove('kamera-terbuka');
   $('btnScanKamera').classList.remove('tersembunyi');
 }
 $('btnStopScan').onclick = berhentiScan;
@@ -827,9 +833,12 @@ $('btnScanKamera').onclick = async () => {
     const v = $('scanVideo');
     v.srcObject = streamScan;
     await v.play();
-    v.classList.remove('tersembunyi');
+    scanSelesai = false;
+    $('popupTerbaca').classList.remove('tampil');
+    $('layarScanInfo').textContent = kelasPilihan + ' • Anak ' + (kelasMode === 'pulang' ? 'Pulang' : 'Datang');
+    $('layarScan').classList.remove('tersembunyi');
+    document.body.classList.add('kamera-terbuka');
     $('btnScanKamera').classList.add('tersembunyi');
-    $('btnStopScan').classList.remove('tersembunyi');
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     const putaran = () => {
@@ -839,12 +848,16 @@ $('btnScanKamera').onclick = async () => {
         ctx.drawImage(v, 0, 0);
         const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const kode = jsQR(img.data, img.width, img.height);
-        if (kode && kode.data) {
+        if (kode && kode.data && !scanSelesai) {
           const sekarang = Date.now();
           if (!(kode.data === scanTerakhir.kode && sekarang - scanTerakhir.waktu < 4000)) {
             scanTerakhir = { kode: kode.data, waktu: sekarang };
-            bipTerbaca();
+            scanSelesai = true;
+            bipTerbaca(); // getar + bip native APK tetap dari sini
+            // Pop-up nama anak tampil di atas kamera dulu, baru balik
+            // ke Portal Kelas tempat tombol WA orang tua menunggu.
             kirimKode(kode.data);
+            setTimeout(berhentiScan, 2200);
           }
         }
       }
@@ -852,7 +865,8 @@ $('btnScanKamera').onclick = async () => {
     };
     putaran();
   } catch (e) {
-    pesan('kelasPesan', 'Kamera belakang tidak bisa dibuka. Izinkan kamera untuk situs ini, atau ketik kode kartu.', false);
+    berhentiScan();
+    pesan('kelasPesan', 'Kamera belakang tidak bisa dibuka. Izin kamera ditolak atau kamera dipakai aplikasi lain. Izinkan kamera untuk situs ini di pengaturan browser, lalu coba lagi, atau ketik kode kartu.', false);
   }
 };
 async function muatPilihanAnak() {
@@ -1527,3 +1541,9 @@ muatBootstrap();
     });
   } catch (e) { sesi = null; }
 })();
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('layarSelfie').classList.contains('tersembunyi')) $('btnBatalSelfie').click();
+  else if (!$('layarScan').classList.contains('tersembunyi')) berhentiScan();
+});

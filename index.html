@@ -118,13 +118,11 @@
           <button id="jenisMasuk" class="aktif" type="button">🌅 Absen Masuk</button>
           <button id="jenisPulang" type="button">🌇 Absen Pulang</button>
         </div>
-        <video id="videoSelfie" autoplay playsinline muted class="tersembunyi"></video>
         <canvas id="canvasSelfie" class="tersembunyi"></canvas>
         <img id="fotoSelfie" alt="Pratinjau selfie bertimemark" class="tersembunyi">
         <div class="baris-tombol">
           <button id="btnKamera" class="utama" type="button">📷 Buka Kamera Selfie</button>
           <button id="btnBacaGPS" class="sekunder" type="button">📍 Baca GPS Lagi</button>
-          <button id="btnJepret" class="utama tersembunyi" type="button">📸 Jepret Selfie</button>
           <button id="btnFotoUlang" class="sekunder tersembunyi" type="button">🔄 Ambil Ulang</button>
           <button id="btnUnduhFoto" class="sekunder tersembunyi" type="button">⬇️ Unduh Foto Selfie Bertimemark</button>
         </div>
@@ -197,13 +195,8 @@
             <label>Dijemput oleh (isi sebelum pindai, boleh kosong)
               <input id="penjemputInput" type="text" placeholder="mis. Ibu, Ayah, Nenek"></label>
           </div>
-          <div class="kamera-wrap">
-            <video id="scanVideo" playsinline muted class="tersembunyi"></video>
-            <div id="popupTerbaca" class="popup-terbaca">✅ Terbaca</div>
-          </div>
           <div class="baris-tombol">
             <button id="btnScanKamera" class="utama" type="button">📷 Pindai dengan Kamera</button>
-            <button id="btnStopScan" class="sekunder tersembunyi" type="button">⏹️ Berhenti Memindai</button>
           </div>
           <div class="row">
             <label>Atau ketik kode kartu<input id="kodeManualInput" type="text" placeholder="mis. M001"></label>
@@ -476,6 +469,31 @@
     <input id="chatInput" type="text" placeholder="Tanya CERDAS di sini…" autocomplete="off" maxlength="1000">
     <button id="btnKirimChat" class="utama" type="submit">Kirim</button>
   </form>
+</div>
+
+
+<!-- Layar khusus kamera selfie (kayak CERDAS lama) -->
+<div id="layarSelfie" class="layar-kamera tersembunyi" role="dialog" aria-label="Selfie Camera">
+  <div class="layar-kamera-kepala"><strong>📸 Selfie Camera</strong><span id="layarSelfieInfo">CERDAS • TK BKOW Purwaasih</span></div>
+  <video id="videoSelfie" autoplay playsinline muted></video>
+  <div class="layar-kamera-kaki">
+    <button id="btnBatalSelfie" class="btn-batal-kamera" type="button">✕ Batal</button>
+    <button id="btnJepret" class="btn-jepret" type="button">📸 Jepret Selfie</button>
+  </div>
+</div>
+
+<!-- Layar khusus pemindai QR (kayak CERDAS lama) -->
+<div id="layarScan" class="layar-kamera tersembunyi" role="dialog" aria-label="Pindai Kartu QR Anak">
+  <div class="layar-kamera-kepala"><strong>📷 Pindai Kartu QR Anak</strong><span id="layarScanInfo"></span></div>
+  <div class="scan-bingkai-wrap">
+    <video id="scanVideo" playsinline muted></video>
+    <div class="bingkai-pindai" aria-hidden="true"></div>
+    <div id="popupTerbaca" class="popup-terbaca">✅ Terbaca</div>
+  </div>
+  <div class="layar-kamera-kaki">
+    <button id="btnStopScan" class="btn-batal-kamera" type="button">✕ Batal</button>
+    <p class="layar-kamera-hint">Arahkan kartu QR anak ke dalam bingkai</p>
+  </div>
 </div>
 
 <div id="areaCetak" class="area-cetak"></div>

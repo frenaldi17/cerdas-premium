@@ -179,3 +179,22 @@ th{color:var(--teal);background:var(--teal-soft)}
 #btnWaOrangTua{margin-top:12px;font-size:16px;padding:14px 20px;background:#25d366;color:#fff;border:2px solid #1da851;display:inline-flex;align-items:center;gap:10px;justify-content:center}
 #btnWaOrangTua.tersembunyi{display:none}
 .ikon-wa{width:24px;height:24px;flex:0 0 auto}
+
+/* Layar khusus kamera kayak CERDAS lama */
+body.kamera-terbuka{overflow:hidden}
+.layar-kamera{position:fixed;inset:0;z-index:60;background:#062e2b;display:flex;flex-direction:column}
+.layar-kamera-kepala{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;color:#fff;background:rgba(6,46,43,.92);border-bottom:3px solid #d9b45b}
+.layar-kamera-kepala strong{font-size:20px}
+.layar-kamera-kepala span{opacity:.85;font-weight:700}
+.layar-kamera video{flex:1;width:100%;max-width:none;max-height:none;min-height:0;object-fit:cover;border-radius:0;background:#000}
+#videoSelfie{transform:scaleX(-1)}
+.scan-bingkai-wrap{position:relative;flex:1;min-height:0;display:flex}
+.scan-bingkai-wrap video{flex:1}
+.bingkai-pindai{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(72vw,340px);aspect-ratio:1;border:4px solid #d9b45b;border-radius:24px;box-shadow:0 0 0 9999px rgba(0,0,0,.35);pointer-events:none}
+.layar-kamera .popup-terbaca{top:22px;font-size:20px;padding:14px 24px;z-index:2}
+.layar-kamera-kaki{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;padding:16px;background:rgba(6,46,43,.92)}
+.btn-jepret{flex:1;max-width:480px;padding:20px;font-size:22px;font-weight:900;border:0;border-radius:999px;background:#d9b45b;color:#062e2b;cursor:pointer}
+.btn-batal-kamera{padding:18px 28px;font-size:18px;font-weight:900;border:2px solid #fff;border-radius:999px;background:transparent;color:#fff;cursor:pointer}
+.layar-kamera-hint{color:#fff;font-weight:700;margin:0}
+@media (max-width:640px){.layar-kamera-kepala strong{font-size:17px}.btn-jepret{font-size:19px;padding:17px}.btn-batal-kamera{padding:15px 22px;font-size:16px}.layar-kamera .popup-terbaca{font-size:17px}}
+@media print{.layar-kamera{display:none!important}}
