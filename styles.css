@@ -162,3 +162,17 @@ th{color:var(--teal);background:var(--teal-soft)}
   body.cetak-area .area-cetak{display:block!important;color:#000}
   .no-print{display:none!important}
 }
+/* Revisi cetak persis CERDAS lama + pop-up QR nama anak */
+.popup-terbaca.gagal{background:#b3261e}
+.surat-preview{font-family:serif;font-size:16px;color:#000;background:#fff}
+.dokumen{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#000;background:#fff}
+.dokumen table{font-size:12.5px}
+.dokumen th,.dokumen td{padding:5px 6px;border-bottom:1px solid #999}
+.kop-baris{gap:14px}.kop img{width:74px;height:auto}
+.kop h3{font-size:17px}.kop h2{font-size:21px}.kop p{font-size:13px}
+.ttd-wrap{display:block;margin-top:28px}
+.ttd{width:300px;max-width:80%;margin-left:auto;text-align:center;font-size:14px}
+.ttd p{margin:2px 0}
+.ttd img{width:190px;max-width:80%;margin:2px auto -18px}
+.ttd .nama-ttd{font-weight:700;text-decoration:underline}
+#btnWaOrangTua{margin-top:12px;font-size:16px;padding:14px 20px}

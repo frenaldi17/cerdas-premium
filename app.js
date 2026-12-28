@@ -664,16 +664,32 @@ function tampilHasilAnak(hasil, mode) {
       : 'Assalamu’alaikum Bapak/Ibu ' + (hasil.wali || '') + ', Ananda ' + hasil.nama +
         ' (' + hasil.kelas + ') sudah tiba di TK BKOW Purwaasih pukul ' + jamWa + '. Terima kasih.';
     btn.href = 'https://wa.me/' + wa + '?text=' + encodeURIComponent(teks);
+    btn.textContent = '💬 Kirim WA ke Orang Tua ' + hasil.nama;
     btn.classList.remove('tersembunyi');
+    btn.scrollIntoView({behavior:'smooth', block:'nearest'});
   } else btn.classList.add('tersembunyi');
 }
+function popupAnak(teks, sukses) {
+  const pop = $('popupTerbaca');
+  pop.textContent = teks;
+  pop.classList.toggle('gagal', !sukses);
+  pop.classList.add('tampil');
+  clearTimeout(popupAnak._t);
+  popupAnak._t = setTimeout(() => pop.classList.remove('tampil'), sukses ? 3200 : 4500);
+}
 async function kirimKode(kode) {
+  const mode = kelasMode;
   try {
-    const hasil = await api('kelas.scan', { kode, mode: kelasMode,
-      penjemput: $('penjemputInput').value.trim(), kelasPilihan });
-    tampilHasilAnak(hasil, kelasMode);
+    const hasil = await api('kelas.scan', { kode, mode,
+      penjemput: $('penjemputInput').value.trim(), kelasDipilih: kelasPilihan });
+    popupAnak(mode === 'pulang' ? '👋 Sampai jumpa, ' + hasil.nama
+      : '🎒 Selamat datang, ' + hasil.nama, true);
+    tampilHasilAnak(hasil, mode);
     $('penjemputInput').value = '';
-  } catch (e) { pesan('kelasPesan', e.message, false); }
+  } catch (e) {
+    popupAnak('⚠️ ' + e.message, false);
+    pesan('kelasPesan', e.message, false);
+  }
 }
 async function catatManual(idMurid, status) {
   try {
@@ -682,24 +698,40 @@ async function catatManual(idMurid, status) {
     kelasData = hasil.data || kelasData;
     gambarPilihKelas(); gambarKelas();
     pesan('kelasPesan', hasil.nama + ' tercatat ' + status + '.', true);
-    const wa = normalWa(hasil.waWali);
-    const btn = $('btnWaOrangTua');
-    if (wa && status !== 'Hadir') {
-      btn.href = 'https://wa.me/' + wa + '?text=' + encodeURIComponent(
-        'Assalamu’alaikum Bapak/Ibu ' + (hasil.wali || '') + ', Ananda ' + hasil.nama +
-        ' (' + hasil.kelas + ') hari ini tercatat ' + status +
-        ' di TK BKOW Purwaasih. Terima kasih.');
-      btn.classList.remove('tersembunyi');
-    } else if (!wa) btn.classList.add('tersembunyi');
+    if (status === 'Hadir') {
+      popupAnak(kelasMode === 'pulang' ? '👋 Sampai jumpa, ' + hasil.nama
+        : '🎒 Selamat datang, ' + hasil.nama, true);
+      tampilHasilAnak(hasil, kelasMode);
+    } else {
+      const wa = normalWa(hasil.waWali);
+      const btn = $('btnWaOrangTua');
+      if (wa) {
+        btn.href = 'https://wa.me/' + wa + '?text=' + encodeURIComponent(
+          'Assalamu’alaikum Bapak/Ibu ' + (hasil.wali || '') + ', Ananda ' + hasil.nama +
+          ' (' + hasil.kelas + ') hari ini tercatat ' + status +
+          ' di TK BKOW Purwaasih. Terima kasih.');
+        btn.textContent = '💬 Kirim WA ke Orang Tua ' + hasil.nama;
+        btn.classList.remove('tersembunyi');
+      } else btn.classList.add('tersembunyi');
+    }
   } catch (e) { pesan('kelasPesan', e.message, false); }
 }
 $('btnKodeManual').onclick = () => {
   const kode = $('kodeManualInput').value.trim();
   if (kode) { kirimKode(kode); $('kodeManualInput').value = ''; }
 };
+let ctxBip = null;
+function siapkanBip() {
+  try {
+    if (!ctxBip) ctxBip = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctxBip.state === 'suspended') ctxBip.resume();
+  } catch (e) {}
+}
 function bipTerbaca() {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    siapkanBip();
+    const ctx = ctxBip;
+    if (!ctx) throw new Error('audio tidak tersedia');
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.frequency.value = 1568; o.type = 'sine';
     g.gain.setValueAtTime(0.18, ctx.currentTime);
@@ -719,6 +751,7 @@ function berhentiScan() {
 }
 $('btnStopScan').onclick = berhentiScan;
 $('btnScanKamera').onclick = async () => {
+  siapkanBip(); // dari ketukan guru: AudioContext boleh bunyi nanti
   if (typeof jsQR === 'undefined') {
     return pesan('kelasPesan', 'Pemindai QR belum termuat. Periksa internet, atau ketik kode kartu.', false);
   }
@@ -744,11 +777,8 @@ $('btnScanKamera').onclick = async () => {
           const sekarang = Date.now();
           if (!(kode.data === scanTerakhir.kode && sekarang - scanTerakhir.waktu < 4000)) {
             scanTerakhir = { kode: kode.data, waktu: sekarang };
-            const pop = $('popupTerbaca');
-            pop.textContent = '✅ Terbaca: ' + kode.data;
-            pop.classList.add('tampil');
             bipTerbaca();
-            setTimeout(() => pop.classList.remove('tampil'), 1800);
+            popupAnak('⏳ Memproses kartu…', true);
             kirimKode(kode.data);
           }
         }
@@ -816,7 +846,7 @@ function ttdHtml(tanggalIso, nama, nip, spesimen) {
     '<p>Ciawi, ' + esc(tanggalIndo(tanggalIso || hariIni())) + '</p>' +
     '<p>Kepala Sekolah,</p>' +
     (spesimen ? '<img src="' + spesimen + '" alt="Spesimen tanda tangan dan cap">' : '<div style="height:110px"></div>') +
-    '<p><b><u>' + esc(nama || '(........................................)') + '</u></b>' +
+    '<p class="nama-ttd">' + esc(nama || '(........................................)') +
     (nip ? '<br>NIP. ' + esc(nip) : '') + '</p></div></div>';
 }
 async function muatArsip() {
@@ -897,24 +927,41 @@ async function gambarPreviewSurat() {
 }
 ['skNomor','skTanggal','skTujuan','skPerihal','skIsi','skSpesimen'].forEach(id =>
   $(id).addEventListener('input', gambarPreviewSurat));
-function cetakHtml(html, judul) {
+function cetakHtml(html, judul, jenis) {
   const w = window.open('', '_blank');
   if (!w) { pesan('pesan', 'Jendela cetak diblokir browser. Izinkan pop-up untuk situs ini.', false); return; }
   const dasar = location.href.replace(/[^/]*$/, '');
+  // Font/margin persis CERDAS lama V8.9: surat serif padding 18mm 20mm,
+  // rekap system-ui tabel 12,5px padding 14mm, kartu system-ui/Arial.
+  const gayaBadan = jenis === 'rekap'
+    ? 'padding:14mm;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px'
+    : jenis === 'kartu'
+    ? 'padding:8mm;font-family:system-ui,Arial,sans-serif'
+    : 'padding:18mm 20mm;font-family:serif;font-size:16px';
   w.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>' +
     esc(judul) + '</title><base href="' + dasar + '">' +
-    '<style>@page{margin:0}body{margin:0;padding:18mm 20mm;font-family:Georgia,serif;color:#000}' +
-    '.kop{text-align:center}.kop-baris{display:flex;align-items:center;justify-content:space-between;gap:12px}' +
-    '.kop img{height:72px}.kop h2,.kop h3{margin:2px 0}.kop p{margin:2px 0}' +
+    '<style>@page{size:A4;margin:0}body{margin:0;color:#000;' + gayaBadan + '}' +
+    '.kop{text-align:center}.kop-baris{display:flex;align-items:center;justify-content:space-between;gap:14px}' +
+    '.kop img{width:74px;height:auto}.kop h3{margin:2px 0;font-size:17px;font-weight:700}' +
+    '.kop h2{margin:2px 0;font-size:21px;font-weight:800}.kop p{margin:2px 0;font-size:13px}' +
+    '.kop p:last-child{font-size:12px}' +
     '.kop hr{border:0;border-top:3px solid #000;border-bottom:1px solid #000;height:3px}' +
-    'table{border-collapse:collapse}th,td{padding:6px 8px}' +
-    '.ttd-wrap{display:flex;justify-content:flex-end;margin-top:28px}.ttd{width:300px}' +
-    '.ttd img{display:block;width:240px;max-width:100%;height:auto;margin:-4px auto -28px}</style></head><body>' +
+    'table{border-collapse:collapse;width:100%}' +
+    (jenis === 'rekap'
+      ? 'table{font-size:12.5px}th,td{padding:5px 6px;border-bottom:1px solid #999;text-align:left}' +
+        'h3{font-size:16px;margin:14px 0 8px}p{margin:6px 0}'
+      : 'th,td{padding:2px 8px 2px 0;text-align:left}') +
+    '.ttd-wrap{margin-top:28px;page-break-inside:avoid}' +
+    '.ttd{width:300px;max-width:80%;margin-left:auto;text-align:center;font-size:14px}' +
+    '.ttd p{margin:2px 0}' +
+    '.ttd img{display:block;width:190px;max-width:80%;height:auto;margin:2px auto -18px}' +
+    '.ttd .nama-ttd{font-weight:700;text-decoration:underline}' +
+    '</style></head><body>' +
     html + '<script>window.onload=function(){setTimeout(function(){window.print()},350)}<\/script></body></html>');
   w.document.close();
 }
 $('btnUnduhSurat').onclick = async () => {
-  try { cetakHtml(await htmlSuratKeluar(), 'Surat Keluar TK BKOW Purwaasih'); }
+  try { cetakHtml(await htmlSuratKeluar(), 'Surat Keluar TK BKOW Purwaasih', 'surat'); }
   catch (e) { pesan('arsipPesan', e.message, false); }
 };
 $('btnSimpanSuratKeluar').onclick = async () => {
@@ -976,8 +1023,8 @@ $('rekapMuridKelas').onchange = muatRekapMurid;
 document.querySelectorAll('.centang-spesimen').forEach(c => c.onchange = () => {
   muatRekapGuru(); muatRekapMurid();
 });
-$('btnCetakRekapGuru').onclick = () => cetakHtml($('rekapGuruArea').innerHTML, 'Rekap Guru TK BKOW Purwaasih');
-$('btnCetakRekapMurid').onclick = () => cetakHtml($('rekapMuridArea').innerHTML, 'Rekap Murid TK BKOW Purwaasih');
+$('btnCetakRekapGuru').onclick = () => cetakHtml($('rekapGuruArea').innerHTML, 'Rekap Guru TK BKOW Purwaasih', 'rekap');
+$('btnCetakRekapMurid').onclick = () => cetakHtml($('rekapMuridArea').innerHTML, 'Rekap Murid TK BKOW Purwaasih', 'rekap');
 
 /* ===== Portal Admin ===== */
 function muatAdmin() { muatAdminPanel('dashboard'); }
@@ -1106,22 +1153,25 @@ $('btnSimpanMurid').onclick = async () => {
 function cetakKartu(kelas) {
   const anak = muridRows.filter(m => m.aktif && (!kelas || m.kelas === kelas));
   if (!anak.length) return pesan('adminPesan', 'Tidak ada murid aktif untuk dicetak kartunya.', false);
-  const html = '<div class="lembar-kartu" style="display:flex;flex-wrap:wrap;gap:18px">' + anak.map(m => {
+  const html = '<div style="display:flex;flex-wrap:wrap;gap:6mm">' + anak.map(m => {
     const isi = endpoint() + '?portal=kelas&kode=' + encodeURIComponent(m.id);
     const qr = 'https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=8&data=' + encodeURIComponent(isi);
-    return '<div style="width:78mm;border:2px solid #d9b45b;border-radius:6mm;padding:6mm 5mm;text-align:center;background:#fffbf0;page-break-inside:avoid">' +
-      '<div style="display:flex;align-items:center;justify-content:space-between">' +
-      '<img src="logo-tk.png" style="height:42px"><h3 style="margin:0;color:#0b6e63;letter-spacing:2px">CERDAS</h3>' +
-      '<img src="logo-kabupaten.png" style="height:42px"></div>' +
-      '<p style="margin:3px 0;color:#9a6a1f;font-weight:700">Catatan Elektronik Rekap Data Administrasi Sekolah</p>' +
-      '<p style="margin:3px 0"><b>TK BKOW Purwaasih</b></p>' +
-      '<img src="' + qr + '" style="width:150px;height:150px">' +
-       '<p style="margin:3px 0;text-transform:uppercase"><b>' + esc(m.nama) + '</b></p>' +
-      '<p style="margin:3px 0">' + esc(m.kelas) + ' · ' + esc(m.id) + '</p>' +
-      '<p style="margin:3px 0;font-weight:900;letter-spacing:2px">KARTU ABSENSI</p>' +
-      '<p style="margin:3px 0">Pindai kartu ini saat datang dan pulang</p></div>';
+    return '<div style="width:78mm;border:2px solid #d9b45b;border-radius:6mm;background:#fffbf0;' +
+      'text-align:center;padding:6mm 5mm;page-break-inside:avoid;font-family:system-ui,Arial,sans-serif">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:3mm">' +
+      '<img src="logo-tk.png" style="width:14mm;height:14mm;object-fit:contain">' +
+      '<div><div style="font-size:22pt;font-weight:800;letter-spacing:.14em;color:#0b4f4a;line-height:1">CERDAS</div>' +
+      '<div style="font-size:7.5pt;color:#8a6d3b;line-height:1.35;margin-top:1mm">Catatan Elektronik Rekap Data Administrasi Sekolah</div></div>' +
+      '<img src="logo-kabupaten.png" style="width:14mm;height:14mm;object-fit:contain"></div>' +
+      '<div style="font-size:11pt;font-weight:700;margin-top:3mm;border-top:1px solid #d9b45b;padding-top:2mm">TK BKOW Purwaasih</div>' +
+      '<img src="' + qr + '" style="width:42mm;height:42mm;margin-top:3mm;background:#fff;border:1px solid #cfdedb;border-radius:3mm">' +
+      '<div style="font-size:14pt;font-weight:800;margin-top:3mm;text-transform:uppercase">' + esc(m.nama) + '</div>' +
+      '<div style="font-size:10pt;color:#5b6b68;margin-top:1mm">' + esc(m.kelas) + ' · ' + esc(m.id) + '</div>' +
+      '<div style="display:inline-block;background:#0b4f4a;color:#fff;font-weight:700;font-size:9pt;' +
+      'border-radius:999px;padding:1.5mm 5mm;margin-top:3mm">KARTU ABSENSI</div>' +
+      '<div style="font-size:7.5pt;color:#5b6b68;margin-top:2mm">Pindai kartu ini saat datang dan pulang</div></div>';
   }).join('') + '</div>';
-  cetakHtml(html, 'Kartu QR ' + (kelas || 'Semua Kelas'));
+  cetakHtml(html, 'Kartu QR ' + (kelas || 'Semua Kelas'), 'kartu');
 }
 document.querySelectorAll('[data-cetak-kartu]').forEach(b =>
   b.onclick = () => cetakKartu(b.dataset.cetakKartu));
