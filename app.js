@@ -63,6 +63,37 @@ function sapaanJam() {
   if (j < 18) return '🌇 Selamat sore, Bu Guru!';
   return '🌙 Selamat malam, Bu Guru!';
 }
+
+/* Suara sapaan tiap user: hanya dipanggil dari login PIN yang baru
+   berhasil (bukan pulihkan sesi/refresh), sekali per login. */
+let sapaanSudahBunyi=false;
+function namaSapaan(nama){
+  return String(nama||'Bu Guru').replace(/,.*$/,'').replace(/\b(S\.Pd\.Gr|S\.Pd|S\.Farm|Hj\.|H\.)\b/g,'').replace(/\s+/g,' ').trim()||'Bu Guru';
+}
+function bunyikanSapaanUser(){
+  if(sapaanSudahBunyi||!sesi||!window.speechSynthesis)return;
+  sapaanSudahBunyi=true;
+  const j=jamWibAngka();
+  const waktu=j<10?'Selamat pagi':j<15?'Selamat siang':j<18?'Selamat sore':'Selamat malam';
+  const teks=waktu+', '+namaSapaan(sesi.identitas.nama)+'. Selamat bertugas di TK BKOW Purwaasih.';
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(teks);
+    u.lang='id-ID'; u.rate=0.95; u.pitch=1.1;
+    const suara=speechSynthesis.getVoices().filter(v=>/^id/i.test(v.lang));
+    const perempuan=suara.find(v=>/female|perempuan|zira|siti|damayanti|gadis/i.test(v.name))||suara[0];
+    if(perempuan)u.voice=perempuan;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+async function sinkronHariLiburApk(){
+  try{
+    const rows=await api('liburList',{});
+    const tanggal=(rows||[]).map(r=>r.tanggal).filter(Boolean).join(',');
+    if(window.CerdasAndroid&&CerdasAndroid.simpanHariLibur)CerdasAndroid.simpanHariLibur(tanggal);
+  }catch(e){/* backend lama: APK tetap pakai tanggal merah bawaan */}
+}
+
 function perbaruiJam() {
   const t = tanggalWib(), j = jamWib() + ' WIB';
   /* Tahun footer otomatis tahun berjalan (WIB); minimal 2027 atas
@@ -151,13 +182,13 @@ $('btnLogin').onclick = async () => {
     sessionStorage.setItem('CERDAS_PREMIUM_HALAMAN', 'beranda');
     $('pin').value = '';
     sentuhAktivitas();
-    masukAplikasi();
+    masukAplikasi(true);
   } catch (e) { pesan('loginPesan', e.message, false); }
   $('btnLogin').disabled = false;
 };
 $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLogin').click(); });
 
-function masukAplikasi() {
+function masukAplikasi(dariLoginBaru) {
   $('pembuka').classList.add('tersembunyi');
   $('awal').classList.add('tersembunyi');
   $('login').classList.add('tersembunyi');
@@ -185,6 +216,8 @@ function masukAplikasi() {
   const tersimpan = sessionStorage.getItem('CERDAS_PREMIUM_HALAMAN') || 'beranda';
   bukaPortal(tersimpan);
   mulaiPengingat();
+  sinkronHariLiburApk();
+  if(dariLoginBaru)bunyikanSapaanUser();
 }
 function keluar() {
   // UI pindah ke halaman awal PALING DULU, sebelum bersih-bersih apa pun.
@@ -220,7 +253,7 @@ function keluar() {
   } catch (e) {}
   try { berhentiKamera(); } catch (e) {}
   try { berhentiScan(); } catch (e) {}
-  suaraSudah = false; perbaruiJam(); mainkanSuara();
+  suaraSudah = false; sapaanSudahBunyi=false; try{speechSynthesis.cancel();}catch(e){} perbaruiJam(); mainkanSuara();
   if (tokenLama && endpoint()) {
     fetch(endpoint(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ aksi: 'logout', data: {}, token: tokenLama }),
@@ -1470,24 +1503,22 @@ $('btnTesAI').onclick = async () => {
 
 /* ===== Panduan ===== */
 const PANDUAN = [
-  ['Masuk dan Keluar', 'Dari halaman awal ketuk Lanjutkan, pilih nama, isi PIN pribadi, lalu Masuk. Tombol Keluar selalu kembali ke halaman awal dan wajib login lagi. Refresh halaman tidak mengubah menu selama belum diam lebih dari 10 menit.'],
-  ['Absen Guru', 'Buka Portal Guru, pilih Absen Masuk atau Absen Pulang, ketuk Buka Kamera Selfie, izinkan kamera dan GPS, lalu Jepret Selfie. Foto bertimemark bisa diunduh. Tombol Kirim Absen aktif bila foto dan GPS siap dan berada dalam radius sekolah. Selfie hanya dari kamera live.'],
-  ['Pengajuan Guru', 'Di Portal Guru menu Pengajuan, pilih Izin/Sakit/Cuti, tanggal mulai dan selesai, tulis alasan, lalu Kirim Pengajuan. Keputusan kepala sekolah terlihat di Pengajuan Saya.'],
-  ['Riwayat dan PIN', 'Menu Riwayat menampilkan absen per bulan. Menu PIN & Foto Resmi untuk ganti PIN sendiri dan upload foto resmi berlatar merah polos; foto bukan latar merah ditolak.'],
-  ['Portal Kelas dan QR Anak', 'Pilih kelas Semangka, Ceri, atau Anggur. Pilih Anak Datang atau Anak Pulang; untuk pulang isi penjemput bila perlu. Pindai kartu QR dengan kamera belakang sampai muncul Terbaca, bunyi bip, dan getar. Anak kelas lain ditolak. Kode kartu juga bisa diketik manual.'],
-  ['Absensi Manual Anak dan WA Orang Tua', 'Pada daftar anak hari ini ketuk Hadir, Izin, Sakit, atau Alfa. Sesudah anak tercatat, tombol Kirim WA ke Orang Tua muncul bila nomor wali tersimpan; guru tetap mengetuk kirim di WhatsApp.'],
-  ['Pengajuan Izin Anak', 'Orang tua izin lewat WA, guru mencatat di Portal Kelas. Pilih nama anak, kelas terisi otomatis dan terkunci, isi tanggal, jenis, dan alasan, lalu simpan.'],
-  ['Manajemen Arsip', 'Hanya kepala sekolah, operator, dan Admin Aplikasi. Surat Masuk: isi nomor, tanggal, pengirim, perihal, upload PDF, simpan; daftar bisa dilihat file-nya dan dihapus dengan centang. Waktu input tercatat WIB.'],
-  ['Surat Keluar dan Spesimen', 'Isi nomor, tanggal, tujuan, perihal, dan isi surat atau pakai Template Surat Undangan. Kop terkunci. Centang spesimen bila tanda tangan dan cap mau ditampilkan; tidak dicentang berarti ruang ttd/cap basah. Unduh PDF membuka jendela cetak bersih; Simpan ke Arsip mencatat suratnya.'],
-  ['Rekap Guru dan Rekap Murid', 'Di Manajemen Arsip pilih bulan, tampilkan rekap berkop, centang spesimen bila perlu, lalu Cetak / Unduh PDF. Rekap Murid bisa disaring per kelas atau semua kelas.'],
-  ['Portal Admin', 'Hanya kepala sekolah, operator, dan Admin Aplikasi: dashboard, setujui/tolak pengajuan, koreksi absen dengan alasan wajib, catat izin/sakit/cuti/alfa, data murid dan cetak kartu QR, data guru dan reset PIN, hari libur dan libur semester, serta pengaturan. PIN guru tidak pernah ditampilkan.'],
-  ['Asisten CERDAS dan Pengingat', 'Tombol Asisten CERDAS kanan bawah untuk bertanya. Lonceng kanan atas mengatur pengingat absen di browser ini; pengingat web hanya bunyi saat halaman terbuka, APK tetap yang paling kuat.']
+  ['📸','Absen Selfie Guru','Portal Guru → Absen Masuk/Pulang → Buka Kamera Selfie → Jepret Selfie → Kirim Absen. Selfie wajib kamera live, GPS harus di area sekolah, foto bertimemark bisa diunduh.'],
+  ['🔳','QR Anak Datang & Pulang','Portal Kelas → pilih kelas Semangka/Ceri/Anggur → Anak Datang atau Anak Pulang → Pindai QR. Nama anak muncul, HP getar dan bip. Anak beda kelas ditolak.'],
+  ['💬','WA Orang Tua','Sesudah QR anak tercatat, tombol Kirim WA ke Orang Tua muncul. Ketuk tombol hijau, WhatsApp terbuka dengan pesan siap, lalu ketuk kirim di WhatsApp.'],
+  ['📝','Pengajuan Izin Guru & Anak','Guru: Portal Guru → Pengajuan → jenis, tanggal, alasan → Kirim. Anak: orang tua izin lewat WA, guru catat di Portal Kelas → Pengajuan Izin Anak, kelas terisi otomatis terkunci.'],
+  ['📥','Surat Masuk','Manajemen Arsip → Surat Masuk → nomor, tanggal, pengirim, perihal, upload PDF → Simpan. Daftar surat bisa dilihat dan dihapus dengan centang.'],
+  ['📤','Surat Keluar','Manajemen Arsip → Surat Keluar → isi nomor, tujuan, perihal, isi surat. Kop terkunci. Centang spesimen ttd+cap bila perlu, lalu Unduh PDF dan Simpan ke Arsip.'],
+  ['📊','Rekap Guru & Murid','Manajemen Arsip → Rekap Guru atau Rekap Murid → pilih bulan (murid bisa per kelas) → tampilkan → Cetak / Unduh PDF. Centang spesimen bila perlu.'],
+  ['🔑','Ganti PIN & Foto Resmi','Portal Guru → PIN & Foto Resmi. PIN baru angka 4-8 digit dua kali, sesudah itu login pakai PIN baru. Foto resmi wajib latar merah polos.'],
+  ['🚪','Masuk, Keluar & Refresh','Halaman awal → Lanjutkan → pilih nama → PIN → Masuk. Keluar selalu kembali halaman awal dan wajib login lagi. Refresh tetap di menu yang sama.'],
+  ['🤖','Asisten CERDAS','Tombol Asisten CERDAS kanan bawah untuk bertanya. Panduan ini di kiri bawah, lonceng pengingat di kanan atas.']
 ];
 function gambarPanduan(kata) {
   const k = String(kata || '').toLowerCase();
   $('panduanIsi').innerHTML = PANDUAN
-    .filter(p => !k || (p[0] + ' ' + p[1]).toLowerCase().includes(k))
-    .map(p => '<div class="panduan-item"><strong>' + esc(p[0]) + '</strong><p>' + esc(p[1]) + '</p></div>')
+    .filter(p => !k || (p[1] + ' ' + p[2]).toLowerCase().includes(k))
+    .map(p => '<div class="panduan-kartu"><div class="panduan-ikon">' + p[0] + '</div><div><strong>' + esc(p[1]) + '</strong><p>' + esc(p[2]) + '</p></div></div>')
     .join('') || '<p class="catatan">Panduan tidak ditemukan.</p>';
 }
 gambarPanduan('');
