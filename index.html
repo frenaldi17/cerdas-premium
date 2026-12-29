@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CERDAS — TK BKOW Purwaasih</title>
 <meta name="theme-color" content="#0b4f4a">
-<link rel="icon" href="favicon.ico?v=20261229-sapaan-sore-malam" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=20261229-sapaan-sore-malam">
-<link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=20261229-sapaan-sore-malam">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261229-sapaan-sore-malam">
-<link rel="stylesheet" href="styles.css?v=20261229-sapaan-sore-malam">
+<link rel="icon" href="favicon.ico?v=20261229-dashboard-guru-murid" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=20261229-dashboard-guru-murid">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=20261229-dashboard-guru-murid">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261229-dashboard-guru-murid">
+<link rel="stylesheet" href="styles.css?v=20261229-dashboard-guru-murid">
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 </head>
 <body>
@@ -343,12 +343,24 @@
       <p id="adminPesan" class="msg" role="status"></p>
 
       <div data-admin-panel="dashboard" class="panel">
-        <h3>🏠 Kehadiran Hari Ini</h3>
+        <h3>🏠 Dashboard</h3>
+        <div class="pilihan-dashboard">
+          <button id="btnDashGuru" class="aktif" type="button">👩‍🏫 Dashboard Guru</button>
+          <button id="btnDashMurid" type="button">🧒 Dashboard Murid</button>
+        </div>
         <div class="row"><label>Tanggal<input id="dashTanggal" type="date"></label>
         <button id="btnDash" class="sekunder" type="button">👀 Tampilkan</button></div>
-        <div id="dashStatistik" class="statistik"></div>
-        <div id="dashTrend"></div>
-        <div id="dashDaftar" class="scroll"></div>
+        <div id="dashGuruArea">
+          <div id="dashStatistik" class="statistik"></div>
+          <div id="dashTrend"></div>
+          <div id="dashDaftar" class="scroll"></div>
+        </div>
+        <div id="dashMuridArea" class="tersembunyi">
+          <div id="dashMuridStatistik" class="statistik"></div>
+          <div id="dashMuridKelas"></div>
+          <div id="dashMuridBelum" class="scroll"></div>
+          <div id="dashMuridTrend"></div>
+        </div>
       </div>
 
       <div data-admin-panel="pengajuan" class="panel tersembunyi">
@@ -558,7 +570,7 @@ function keluarSekarang(e){
   var awal=document.getElementById('awal');if(awal){awal.classList.remove('tersembunyi','animasi-awal');void awal.offsetWidth;awal.classList.add('animasi-awal');}
 }
 </script>
-<script src="config.js?v=20261229-sapaan-sore-malam"></script>
-<script src="app.js?v=20261229-sapaan-sore-malam"></script>
+<script src="config.js?v=20261229-dashboard-guru-murid"></script>
+<script src="app.js?v=20261229-dashboard-guru-murid"></script>
 </body>
 </html>

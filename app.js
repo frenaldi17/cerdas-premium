@@ -1337,6 +1337,48 @@ document.querySelectorAll('.centang-spesimen').forEach(c => c.onchange = () => {
 $('btnCetakRekapGuru').onclick = () => cetakHtml($('rekapGuruArea').innerHTML, 'Rekap Guru TK BKOW Purwaasih', 'rekap');
 $('btnCetakRekapMurid').onclick = () => cetakHtml($('rekapMuridArea').innerHTML, 'Rekap Murid TK BKOW Purwaasih', 'rekap');
 
+
+/* ===== Angka naik dashboard ===== */
+function angkaNaik(wadah) {
+  if (!wadah) return;
+  wadah.querySelectorAll('[data-angka]').forEach(el => {
+    const target = Number(el.dataset.angka) || 0;
+    const akhir = el.dataset.akhiran || '';
+    const mulai = performance.now(), durasi = 900;
+    function langkah(t) {
+      const p = Math.min(1, (t - mulai) / durasi);
+      const e = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * e) + akhir;
+      if (p < 1) requestAnimationFrame(langkah);
+    }
+    requestAnimationFrame(langkah);
+  });
+  wadah.querySelectorAll('[data-tinggi]').forEach(el => {
+    el.style.height = '0px';
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.style.height = el.dataset.tinggi + 'px';
+    }));
+  });
+  wadah.querySelectorAll('[data-lebar]').forEach(el => {
+    el.style.width = '0%';
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.style.width = el.dataset.lebar + '%';
+    }));
+  });
+}
+function kartuAngka(list) {
+  return list.map(x => '<div class="kartu-stat"><strong data-angka="' +
+    esc(x[1] == null ? 0 : x[1]) + '">0</strong>' + esc(x[0]) + '</div>').join('');
+}
+function trenHtml(tren, judul) {
+  if (!tren.length) return '';
+  const maks = Math.max(1, ...tren.map(t => Number(t.hadir || 0)));
+  return '<h4>' + esc(judul) + '</h4><div class="tren">' +
+    tren.map(t => '<div><span data-angka="' + esc(t.hadir) + '">0</span>' +
+      '<i data-tinggi="' + Math.round(70 * Number(t.hadir || 0) / maks) + '"></i><small>' +
+      esc(t.hari || String(t.tanggal).slice(5)) + '</small></div>').join('') + '</div>';
+}
+
 /* ===== Portal Admin ===== */
 function muatAdmin() { muatAdminPanel('dashboard'); }
 function muatAdminPanel(p) {
@@ -1347,23 +1389,62 @@ function muatAdminPanel(p) {
   if (p === 'libur') muatLibur();
   if (p === 'pengaturan') muatPengaturan();
 }
+let modeDashAdmin = 'guru';
+function setModeDashAdmin(mode) {
+  modeDashAdmin = mode;
+  $('btnDashGuru').classList.toggle('aktif', mode === 'guru');
+  $('btnDashMurid').classList.toggle('aktif', mode === 'murid');
+  $('dashGuruArea').classList.toggle('tersembunyi', mode !== 'guru');
+  $('dashMuridArea').classList.toggle('tersembunyi', mode !== 'murid');
+  muatDashAdmin();
+}
+$('btnDashGuru').onclick = () => setModeDashAdmin('guru');
+$('btnDashMurid').onclick = () => setModeDashAdmin('murid');
 async function muatDashAdmin() {
+  if (modeDashAdmin === 'murid') return muatDashMurid();
+  const gen = generasiSesi;
   try {
     const a = await api('admin.dashboard', { tanggal: $('dashTanggal').value || hariIni() });
+    if (!sesi || gen !== generasiSesi) return;
     const r = a.ringkasan || {};
-    $('dashStatistik').innerHTML =
-      [['Total', r.total], ['Hadir', r.hadir], ['Terlambat', r.terlambat],
-       ['Izin/Sakit/Cuti', r.izinSakitCuti], ['Belum', r.belum], ['Alfa', r.alfa],
-       ['Pengajuan Menunggu', a.pengajuanMenunggu]]
-      .map(x => '<div class="kartu-stat"><strong>' + esc(x[1] == null ? 0 : x[1]) +
-        '</strong>' + esc(x[0]) + '</div>').join('');
-    const tren = a.tren || [];
-    const maks = Math.max(1, ...tren.map(t => Number(t.hadir || 0)));
-    $('dashTrend').innerHTML = tren.length ? '<h4>Tren 7 Hari Kerja</h4><div class="tren">' +
-      tren.map(t => '<div><span>' + esc(t.hadir) + '</span><i style="height:' +
-        Math.round(70 * Number(t.hadir || 0) / maks) + 'px"></i><small>' +
-        esc(String(t.tanggal).slice(5)) + '</small></div>').join('') + '</div>' : '';
+    $('dashStatistik').innerHTML = kartuAngka(
+      [['Total Guru', r.total], ['Hadir', r.hadir], ['Terlambat', r.terlambat],
+       ['Izin/Sakit/Cuti', r.izinSakitCuti], ['Belum Absen', r.belum], ['Alfa', r.alfa],
+       ['Persentase Hadir %', r.persenHadir], ['Pengajuan Menunggu', a.pengajuanMenunggu]]);
+    $('dashTrend').innerHTML = trenHtml(a.tren || [], 'Tren 7 Hari Kerja');
     $('dashDaftar').innerHTML = tabelGuruHariIni(a.rows || [], a.keteranganLibur);
+    angkaNaik($('dashGuruArea'));
+  } catch (e) { pesan('adminPesan', e.message, false); }
+}
+async function muatDashMurid() {
+  const gen = generasiSesi;
+  try {
+    const a = await api('admin.dashboardMurid', { tanggal: $('dashTanggal').value || hariIni() });
+    if (!sesi || gen !== generasiSesi) return;
+    const r = a.ringkasan || {};
+    $('dashMuridStatistik').innerHTML = kartuAngka(
+      [['Anak Hadir', r.hadir], ['Belum Datang', r.belumDatang],
+       ['Izin/Sakit', r.izinSakit], ['Sudah Pulang', r.sudahPulang],
+       ['Total Anak', r.total], ['Persentase Hadir %', r.persenHadir]]);
+    const ikon = { 'Kelas Semangka': '🍉', 'Kelas Ceri': '🍒', 'Kelas Anggur': '🍇' };
+    $('dashMuridKelas').innerHTML = '<h4>Kehadiran per Kelas</h4>' +
+      (a.perKelas || []).map(c =>
+        '<div class="kelas-bar"><div class="kelas-bar-atas"><b>' +
+        esc(ikon[c.kelas] || '🧒') + ' ' + esc(c.kelas) + '</b><span>' +
+        esc(c.hadir) + ' dari ' + esc(c.total) + ' anak · <b data-angka="' +
+        esc(c.persen) + '" data-akhiran="%">0%</b></span></div>' +
+        '<div class="kelas-bar-rel"><i data-lebar="' + esc(c.persen) + '"></i></div></div>'
+      ).join('');
+    const belum = a.belumDatang || [];
+    $('dashMuridBelum').innerHTML = '<h4>Daftar Anak Belum Datang (' + belum.length + ')</h4>' +
+      (a.keteranganLibur ? '<p class="pill">' + esc(a.keteranganLibur) + '</p>' : '') +
+      (belum.length
+        ? '<table><thead><tr><th>Nama Anak</th><th>Kelas</th><th>Status</th></tr></thead><tbody>' +
+          belum.map(m => '<tr><td><b>' + esc(m.nama) + '</b></td><td>' + esc(m.kelas) +
+            '</td><td><span class="pill">Belum datang</span></td></tr>').join('') + '</tbody></table>'
+        : '<p class="catatan">Semua anak sudah datang atau izin/sakit. 🎉</p>');
+    $('dashMuridTrend').innerHTML = trenHtml(a.tren || [], 'Grafik Anak Hadir 7 Hari Kerja');
+    angkaNaik($('dashMuridArea'));
   } catch (e) { pesan('adminPesan', e.message, false); }
 }
 $('btnDash').onclick = muatDashAdmin;

@@ -342,3 +342,14 @@ button.panduan-kartu,.panduan-kembali,.btn-jepret,.btn-batal-kamera{position:rel
   .atas .baris-tombol .sekunder,.atas .baris-tombol .keluar-atas{padding:10px 9px;font-size:13px}
   .atas .baris-tombol .lonceng{padding:8px 10px;font-size:16px}
 }
+
+
+/* ===== Dashboard Guru/Murid ===== */
+.pilihan-dashboard{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.pilihan-dashboard button{flex:1;min-width:150px;padding:12px;border-radius:14px;border:2px solid #d9b45b;background:#fffdf4;color:#0b4f4a;font-weight:800;cursor:pointer}
+.pilihan-dashboard button.aktif{background:linear-gradient(135deg,#0b6b62,#0b4f4a);color:#fff;border-color:#0b4f4a;box-shadow:0 6px 16px rgba(11,79,74,.25)}
+.tren i{transition:height .9s cubic-bezier(.2,1.4,.4,1)}
+.kelas-bar{margin:10px 0}
+.kelas-bar-atas{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:5px}
+.kelas-bar-rel{height:14px;border-radius:99px;background:#e8e2cf;overflow:hidden}
+.kelas-bar-rel i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#0b6b62,#d9b45b);transition:width .9s cubic-bezier(.2,1,.4,1)}
