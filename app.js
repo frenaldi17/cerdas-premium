@@ -20,6 +20,10 @@ function esc(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, c =>
     ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
+/* Pengaturan sesi aman dibaca walau sesi sedang kosong (mis. preview
+   surat digambar sebelum sesi pulih / sesudah sesi berakhir di tengah
+   jalan). Tanpa ini: Cannot read properties of null (reading 'settings'). */
+function pengaturanSesi() { return (sesi && sesi.settings) || {}; }
 function endpoint() { return URL_APPS_SCRIPT || localStorage.getItem(KUNCI_ENDPOINT) || ''; }
 async function api(aksi, data = {}, pakaiToken = true) {
   const url = endpoint();
@@ -44,9 +48,78 @@ async function api(aksi, data = {}, pakaiToken = true) {
 }
 function pesan(id, teks, ok) {
   const el = $(id); if (!el) return;
+  /* Pesan teknis (mis. Cannot read properties of null) jangan pernah
+     tampil ke guru; ganti bahasa yang bisa ditindaklanjuti. */
+  if (!ok && teks && /cannot read|typeerror|referenceerror|is not defined|is not a function|failed to fetch|networkerror|unexpected token/i.test(String(teks))) {
+    teks = 'Ada gangguan sebentar. Coba lagi ya, kalau masih muncul keluar lalu masuk kembali.';
+  }
   el.textContent = teks || '';
   el.className = 'msg' + (teks ? ' tampil ' + (ok ? 'ok' : 'salah') : '');
 }
+
+/* ===== Efek premium (tampilan saja, tidak menyentuh data/aturan) =====
+   1) Ripple + membal + glow emas tombol utama & kartu portal.
+   2) Transisi halaman meluncur halus + kartu masuk berurutan.
+   3) Centang sukses hanya sesudah server menyatakan berhasil. */
+const SELEKTOR_EFEK_TOMBOL = '.btn-masuk-pembuka,.btn-lanjut,.btn-dengarkan,.btn,.utama,.sekunder,' +
+  '.keluar-atas,#menuPortal button,.grid-portal button,.subnav button,.pilih-jenis button,' +
+  '.pilih-kelas,.melayang,button.panduan-kartu,.panduan-kembali,.btn-jepret,.btn-batal-kamera,#btnWaOrangTua';
+document.addEventListener('pointerdown', e => {
+  const t = e.target.closest ? e.target.closest(SELEKTOR_EFEK_TOMBOL) : null;
+  if (!t || t.disabled || t.classList.contains('tersembunyi')) return;
+  t.classList.remove('efek-tekan'); void t.offsetWidth; t.classList.add('efek-tekan');
+  setTimeout(() => t.classList.remove('efek-tekan'), 560);
+  const r = t.getBoundingClientRect();
+  const d = Math.max(r.width, r.height) * 2.2;
+  const riak = document.createElement('span');
+  riak.className = 'riak-efek';
+  riak.style.width = riak.style.height = d + 'px';
+  riak.style.left = ((e.clientX || r.left + r.width / 2) - r.left - d / 2) + 'px';
+  riak.style.top = ((e.clientY || r.top + r.height / 2) - r.top - d / 2) + 'px';
+  t.appendChild(riak);
+  setTimeout(() => riak.remove(), 680);
+}, { passive: true });
+
+function transisiMasuk(el, arah) {
+  if (!el) return;
+  el.classList.remove('transisi-masuk', 'transisi-mundur');
+  void el.offsetWidth;
+  el.classList.add(arah === 'mundur' ? 'transisi-mundur' : 'transisi-masuk');
+  setTimeout(() => el.classList.remove('transisi-masuk', 'transisi-mundur'), 620);
+  const kartu = el.querySelectorAll(
+    ':scope .panel,:scope .card,:scope .kartu-stat,:scope .grid-portal button,:scope .pembuka-kartu');
+  kartu.forEach((k, i) => {
+    if (k.classList.contains('tersembunyi')) return;
+    k.style.setProperty('--urutan', Math.min(i, 8));
+    k.classList.remove('kartu-masuk'); void k.offsetWidth; k.classList.add('kartu-masuk');
+    setTimeout(() => k.classList.remove('kartu-masuk'), 900);
+  });
+}
+
+let suksesTimer = null;
+document.addEventListener('DOMContentLoaded', () => {
+  const b = $('btnSuksesTutup'); if (b) b.onclick = tutupSukses;
+  const ov = $('suksesOverlay'); if (ov) ov.addEventListener('click', e => { if (e.target === ov) tutupSukses(); });
+});
+if (document.readyState !== 'loading') {
+  const b = $('btnSuksesTutup'); if (b) b.onclick = tutupSukses;
+}
+function tampilSukses(judul, detail, tanpaBlok) {
+  const ov = $('suksesOverlay'); if (!ov) return;
+  $('suksesJudul').textContent = judul;
+  $('suksesDetail').textContent = detail || '';
+  ov.classList.toggle('tanpa-blok', !!tanpaBlok);
+  ov.classList.remove('tersembunyi', 'sukses-jalan');
+  void ov.offsetWidth;
+  ov.classList.add('sukses-jalan');
+  clearTimeout(suksesTimer);
+  suksesTimer = setTimeout(tutupSukses, tanpaBlok ? 1900 : 3200);
+}
+function tutupSukses() {
+  const ov = $('suksesOverlay'); if (!ov) return;
+  ov.classList.add('tersembunyi'); ov.classList.remove('sukses-jalan');
+}
+
 function jamWib(d = new Date()) {
   return new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit',
     minute: '2-digit', second: '2-digit', hour12: false }).format(d).replace(/\./g, ':');
@@ -93,7 +166,7 @@ function bunyikanSapaanUser(){
   const waktu=j<10?'pagi':j<15?'siang':j<18?'sore':'malam';
   try{
     if(audioSapaan){audioSapaan.pause();audioSapaan.currentTime=0;}
-    audioSapaan=new Audio('sapaan/'+slug+'-'+waktu+'.mp3?v=20261229-suara-e');
+    audioSapaan=new Audio('sapaan/'+slug+'-'+waktu+'.mp3?v=20261229-sapaan-sore-malam');
     audioSapaan.play().catch(()=>{});
   }catch(e){}
 }
@@ -133,11 +206,12 @@ function sentuhAktivitas() { sessionStorage.setItem(KUNCI_AKTIVITAS, String(Date
   document.addEventListener(ev, () => { if (sesi) sentuhAktivitas(); }, { passive: true }));
 
 /* ===== Halaman awal + suara ===== */
-function tampilkanAwal() {
+function tampilkanAwal(arah) {
   const awal = $('awal');
   awal.classList.remove('tersembunyi', 'animasi-awal');
   void awal.offsetWidth; /* paksa animasi mulai ulang tiap tampil */
   awal.classList.add('animasi-awal');
+  transisiMasuk(awal, arah);
 }
 let suaraSudah = false;
 function mainkanSuara() {
@@ -150,7 +224,7 @@ function mainkanSuara() {
 }
 $('btnMasukPembuka').onclick = () => {
   $('pembuka').classList.add('tersembunyi');
-  tampilkanAwal();
+  tampilkanAwal('maju');
   suaraSudah = false; perbaruiJam(); mainkanSuara();
 };
 $('btnDengarkan').onclick = () => { suaraSudah = false; mainkanSuara(); };
@@ -162,6 +236,7 @@ $('btnLanjut').onclick = () => {
   $('audioSelamatDatang').pause();
   $('awal').classList.add('tersembunyi');
   $('login').classList.remove('tersembunyi');
+  transisiMasuk($('login'), 'maju');
   perbaruiJam();
 };
 $('btnEndpoint').onclick = () => {
@@ -228,7 +303,8 @@ function masukAplikasi(dariLoginBaru) {
     $('fotoResmiSaya').classList.remove('tersembunyi');
   }
   const tersimpan = sessionStorage.getItem('CERDAS_PREMIUM_HALAMAN') || 'beranda';
-  bukaPortal(tersimpan);
+  bukaPortal(tersimpan, true);
+  if (dariLoginBaru) transisiMasuk($('aplikasi'), 'maju');
   mulaiPengingat();
   sinkronHariLiburApk();
   if(dariLoginBaru)bunyikanSapaanUser();
@@ -252,7 +328,8 @@ function keluar() {
     const el = $(id); if (el) el.classList.add('tersembunyi');
   });
   document.body.classList.remove('kamera-terbuka');
-  tampilkanAwal();
+  tutupSukses();
+  tampilkanAwal('mundur');
   // Bersih-bersih sesudah UI pindah, semuanya dijaga try/catch.
   try {
     spesimenCache = ''; kelasData = null; kelasPilihan = '';
@@ -276,8 +353,11 @@ function keluar() {
 }
 window.__cerdasKeluar = keluar;
 
-function bukaPortal(nama) {
-  if (!sesi) { $('aplikasi').classList.add('tersembunyi'); $('pembuka').classList.add('tersembunyi'); tampilkanAwal(); return; }
+function bukaPortal(nama, tanpaTransisi) {
+  if (!sesi) { $('aplikasi').classList.add('tersembunyi'); $('pembuka').classList.add('tersembunyi'); tampilkanAwal('mundur'); return; }
+  const urutanPortal = ['beranda','guru','kelas','arsip','admin'];
+  const arahPortal = urutanPortal.indexOf(nama) < urutanPortal.indexOf(halaman) ? 'mundur' : 'maju';
+  const portalBerubah = nama !== halaman;
   const peran = (sesi && sesi.identitas.peran) || {};
   if ((nama === 'arsip' && !peran.arsip) || (nama === 'admin' && !peran.admin) ||
       (nama === 'guru' && !peran.guru) || (nama === 'kelas' && !peran.kelas)) nama = 'beranda';
@@ -298,11 +378,13 @@ function bukaPortal(nama) {
   if (nama === 'kelas') muatKelas();
   if (nama === 'arsip') muatArsip();
   if (nama === 'admin') muatAdmin();
+  if (!tanpaTransisi && portalBerubah) transisiMasuk($('halaman-' + nama), arahPortal);
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#menuPortal button').forEach(b => b.onclick = () => bukaPortal(b.dataset.portal));
 document.querySelectorAll('[data-buka]').forEach(b => b.onclick = () => bukaPortal(b.dataset.buka));
 $('btnSegarkan').onclick = () => bukaPortal(halaman);
+$('btnMenuPortal').onclick = () => bukaPortal('beranda');
 
 function subnav(attr, panelAttr, cb) {
   const panelNama = 'data-' + attr + '-panel';
@@ -311,6 +393,9 @@ function subnav(attr, panelAttr, cb) {
       x.classList.toggle('aktif', x === b));
     document.querySelectorAll('[' + panelNama + ']').forEach(p =>
       p.classList.toggle('tersembunyi', p.dataset[panelAttr] !== b.dataset[attr]));
+    const panelAktif = document.querySelector(
+      '[' + panelNama + '="' + b.dataset[attr] + '"]');
+    if (panelAktif) transisiMasuk(panelAktif, 'maju');
     if (cb) cb(b.dataset[attr]);
   });
 }
@@ -367,7 +452,7 @@ function tabelGuruHariIni(rows, libur) {
 
 /* ===== Portal Guru: absen ===== */
 function perbaruiHintAbsen() {
-  const s = sesi.settings || {};
+  const s = pengaturanSesi();
   const hints = ['Jam masuk ' + (s.jamMasuk || '-') + ' (toleransi ' + (s.toleransiMenit || 0) +
     ' menit), jam pulang ' + (s.jamPulang || '-') + '.'];
   if (s.wajibGPS) hints.push('GPS wajib aktif dan kamu harus berada dalam radius ' + s.radiusMeter + ' m dari sekolah.');
@@ -381,12 +466,12 @@ function jarakMeter(lat1, lng1, lat2, lng2) {
   return Math.round(2 * R * Math.asin(Math.sqrt(a)));
 }
 function jarakKeSekolah() {
-  const s = sesi.settings || {};
+  const s = pengaturanSesi();
   if (!posisi || s.latitudeSekolah == null || s.longitudeSekolah == null) return null;
   return jarakMeter(posisi.lat, posisi.lng, Number(s.latitudeSekolah), Number(s.longitudeSekolah));
 }
 function perbaruiStatusKirim() {
-  const s = sesi.settings || {};
+  const s = pengaturanSesi();
   const jarak = jarakKeSekolah();
   const radius = Number(s.radiusMeter || 50);
   let status;
@@ -573,6 +658,8 @@ $('btnKirimAbsen').onclick = async () => {
       lat: posisi ? posisi.lat : null, lng: posisi ? posisi.lng : null,
       fotoBase64: fotoDataUrl ? fotoDataUrl.split(',')[1] : '' });
     pesan('absenPesan', (hasil && hasil.pesan) || 'Absen tersimpan. Terima kasih!', true);
+    tampilSukses(jenisAbsen === 'pulang' ? 'Absen Pulang Berhasil' : 'Absen Masuk Berhasil',
+      ((sesi && sesi.identitas.nama) || '') + ' · ' + tanggalWib() + ' pukul ' + jamWib() + ' WIB');
     fotoDataUrl = ''; fotoMentah = null;
     $('fotoSelfie').classList.add('tersembunyi');
     $('btnFotoUlang').classList.add('tersembunyi');
@@ -703,6 +790,7 @@ document.querySelectorAll('[data-kelas]').forEach(b => b.onclick = () => {
   kelasPilihan = b.dataset.kelas;
   $('pilihKelasPanel').classList.add('tersembunyi');
   $('kelasArea').classList.remove('tersembunyi');
+  transisiMasuk($('kelasArea'), 'maju');
   gambarKelas();
 });
 $('btnGantiKelas').onclick = () => {
@@ -710,6 +798,7 @@ $('btnGantiKelas').onclick = () => {
   kelasPilihan = '';
   $('kelasArea').classList.add('tersembunyi');
   $('pilihKelasPanel').classList.remove('tersembunyi');
+  transisiMasuk($('pilihKelasPanel'), 'mundur');
   gambarPilihKelas();
 };
 function gambarKelas() {
@@ -819,6 +908,10 @@ async function kirimKode(kode) {
     popupAnak(mode === 'pulang' ? '👋 Sampai jumpa, ' + hasil.nama
       : '🎒 Selamat datang, ' + hasil.nama, true);
     tampilHasilAnak(hasil, mode);
+    tampilSukses(mode === 'pulang' ? 'Sampai Jumpa, ' + hasil.nama + '!'
+        : 'Selamat Datang, ' + hasil.nama + '!',
+      hasil.nama + ' · ' + hasil.kelas + ' tercatat ' +
+      (mode === 'pulang' ? 'pulang' : 'datang') + '. WA orang tua siap dikirim.', true);
     $('penjemputInput').value = '';
   } catch (e) {
     popupAnak('⚠️ ' + e.message, false);
@@ -837,6 +930,9 @@ async function catatManual(idMurid, status) {
       popupAnak(kelasMode === 'pulang' ? '👋 Sampai jumpa, ' + hasil.nama
         : '🎒 Selamat datang, ' + hasil.nama, true);
       tampilHasilAnak(hasil, kelasMode);
+      tampilSukses(kelasMode === 'pulang' ? 'Sampai Jumpa, ' + hasil.nama + '!'
+          : 'Selamat Datang, ' + hasil.nama + '!',
+        hasil.nama + ' tercatat Hadir. WA orang tua siap dikirim.', true);
     } else {
       const wa = normalWa(hasil.waWali);
       const btn = $('btnWaOrangTua');
@@ -1058,11 +1154,15 @@ function ttdHtml(tanggalIso, nama, nip, spesimen) {
     (nip ? '<p class="nip-ttd">NIP. ' + esc(nip) + '</p>' : '') + '</div></div>';
 }
 async function muatArsip() {
+  const gen = generasiSesi;
   try {
-    arsipRows = await api('arsip.list', {});
+    const rows = await api('arsip.list', {});
+    if (!sesi || gen !== generasiSesi) return;
+    arsipRows = rows;
+    pesan('arsipPesan', '', true);
     gambarArsip();
     gambarPreviewSurat();
-  } catch (e) { pesan('arsipPesan', e.message, false); }
+  } catch (e) { if (sesi && gen === generasiSesi) pesan('arsipPesan', e.message, false); }
 }
 function tabelArsip(jenis) {
   const rows = arsipRows.filter(r => r.jenis === jenis);
@@ -1097,6 +1197,7 @@ $('btnSimpanSuratMasuk').onclick = async () => {
       perihal: $('smPerihal').value.trim(), namaFile: file ? file.name : '',
       pdfBase64: await fileKeBase64(file) });
     pesan('arsipPesan', 'Surat masuk tersimpan di arsip.', true);
+    tampilSukses('Surat Tersimpan', 'Surat masuk sudah masuk Arsip Surat.');
     $('smNomor').value = ''; $('smPengirim').value = ''; $('smPerihal').value = ''; $('smFile').value = '';
     muatArsip();
   } catch (e) { pesan('arsipPesan', e.message, false); }
@@ -1119,8 +1220,8 @@ const TEMPLATE_UNDANGAN =
   'Wassalamu\'alaikum Warahmatullahi Wabarakatuh';
 $('btnTemplateUndangan').onclick = () => { $('skIsi').value = TEMPLATE_UNDANGAN; gambarPreviewSurat(); };
 async function htmlSuratKeluar() {
+  const s = pengaturanSesi();
   const spesimen = $('skSpesimen').checked ? await ambilSpesimen() : '';
-  const s = sesi.settings || {};
   const isi = esc($('skIsi').value).replace(/\n/g, '<br>');
   return kopHtml('surat') +
     '<table style="width:auto"><tr><td>Nomor</td><td>: ' + esc($('skNomor').value) + '</td></tr>' +
@@ -1179,6 +1280,7 @@ $('btnSimpanSuratKeluar').onclick = async () => {
       tanggal: $('skTanggal').value, tujuan: $('skTujuan').value.trim(),
       perihal: $('skPerihal').value.trim(), namaFile: '', pdfBase64: '' });
     pesan('arsipPesan', 'Surat keluar tersimpan di arsip. PDF diunduh lewat tombol Unduh PDF Surat.', true);
+    tampilSukses('Surat Tersimpan', 'Surat keluar masuk Arsip Surat, siap diunduh PDF berkop.');
     muatArsip();
   } catch (e) { pesan('arsipPesan', e.message, false); }
 };
@@ -1694,7 +1796,7 @@ muatBootstrap();
     masukAplikasi();
     const genPulih = generasiSesi;
     api('me', {}).then(hasil => {
-      if (genPulih !== generasiSesi || sessionStorage.getItem(KUNCI_KELUAR)) return;
+      if (!sesi || genPulih !== generasiSesi || sessionStorage.getItem(KUNCI_KELUAR)) return;
       sesi.identitas = hasil.identitas;
       sesi.settings = hasil.settings;
       sessionStorage.setItem(KUNCI_SESI, JSON.stringify(sesi));
