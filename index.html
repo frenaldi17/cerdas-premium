@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=20261229-logo-tk">
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=20261229-logo-tk">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261229-logo-tk">
-<link rel="stylesheet" href="styles.css?v=20261229-favicon-logo-tk">
+<link rel="stylesheet" href="styles.css?v=20261229-tahun-footer">
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 </head>
 <body>
@@ -47,7 +47,7 @@
   <div class="splash-kepanjangan">Catatan Elektronik Rekap Data Administrasi Sekolah</div>
   <div id="splashTanggal" class="splash-tanggal"></div>
   <div id="splashJam" class="splash-jam">--:--:--</div>
-  <div class="splash-footer">© 2026 TK BKOW Purwaasih · Sistem Administrasi Sekolah Digital</div>
+  <div class="splash-footer">© <span id="tahunFooter">2027</span> TK BKOW Purwaasih · Sistem Administrasi Sekolah Digital</div>
   <button id="btnDengarkan" class="btn-dengarkan" type="button">🔊 Dengarkan</button>
   <button id="btnLanjut" class="btn-lanjut" type="button">Lanjutkan →</button>
   <audio id="audioSelamatDatang" src="suara-selamat-datang.mp3" preload="auto"></audio>
@@ -543,7 +543,7 @@ function keluarSekarang(e){
   var awal=document.getElementById('awal');if(awal){awal.classList.remove('tersembunyi','animasi-awal');void awal.offsetWidth;awal.classList.add('animasi-awal');}
 }
 </script>
-<script src="config.js?v=20261229-favicon-logo-tk"></script>
-<script src="app.js?v=20261229-favicon-logo-tk"></script>
+<script src="config.js?v=20261229-tahun-footer"></script>
+<script src="app.js?v=20261229-tahun-footer"></script>
 </body>
 </html>

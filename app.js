@@ -65,6 +65,11 @@ function sapaanJam() {
 }
 function perbaruiJam() {
   const t = tanggalWib(), j = jamWib() + ' WIB';
+  /* Tahun footer otomatis tahun berjalan (WIB); minimal 2027 atas
+     permintaan Feby 29 Des 2026, sesudah itu berganti sendiri tiap tahun. */
+  const tahunWib = Number(new Intl.DateTimeFormat('en-CA',
+    { timeZone: 'Asia/Jakarta', year: 'numeric' }).format(new Date()));
+  if ($('tahunFooter')) $('tahunFooter').textContent = String(Math.max(2027, tahunWib));
   ['splashTanggal','loginTanggal','sampingTanggal'].forEach(id => { if ($(id)) $(id).textContent = t; });
   ['splashJam','loginJam','sampingJam'].forEach(id => { if ($(id)) $(id).textContent = j; });
   document.querySelectorAll('[data-sapaan]').forEach(el => el.textContent = sapaanJam());
