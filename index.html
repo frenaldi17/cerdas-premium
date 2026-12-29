@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CERDAS — TK BKOW Purwaasih</title>
 <meta name="theme-color" content="#0b4f4a">
-<link rel="icon" href="favicon.ico?v=20261229-dashboard-guru-murid" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=20261229-dashboard-guru-murid">
-<link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=20261229-dashboard-guru-murid">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261229-dashboard-guru-murid">
-<link rel="stylesheet" href="styles.css?v=20261229-dashboard-guru-murid">
+<link rel="icon" href="favicon.ico?v=20261229-quotes-kalender-foto" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=20261229-quotes-kalender-foto">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=20261229-quotes-kalender-foto">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261229-quotes-kalender-foto">
+<link rel="stylesheet" href="styles.css?v=20261229-quotes-kalender-foto">
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 </head>
 <body>
@@ -120,6 +120,24 @@
 
     <!-- Beranda -->
     <section id="halaman-beranda" class="halaman">
+      <div class="beranda-hero">
+        <section class="panel quotes-panel" id="quotesPanel" title="Ketuk untuk memutar ulang efek ngetik">
+          <div class="quotes-kepala">✦ QUOTES PENDIDIKAN HARI INI</div>
+          <div class="quotes-teks">“<span id="quotesTyped"></span><span class="quotes-kursor"></span>”</div>
+          <div class="quotes-tokoh" id="quotesTokoh"></div>
+          <div class="quotes-tanggal" id="quotesTanggal"></div>
+        </section>
+        <section class="panel kalender-panel">
+          <div class="kalender-kepala"><b id="kalenderJudul"></b><span>📅 KALENDER</span></div>
+          <div class="kalender-grid" id="kalenderGrid"></div>
+          <div class="kalender-legenda">
+            <span><i class="leg-hari-ini"></i>Hari ini</span>
+            <span><i class="leg-merah"></i>Tanggal merah</span>
+            <span><i class="leg-libur"></i>Libur sekolah</span>
+          </div>
+          <div class="kalender-catatan" id="kalenderCatatan"></div>
+        </section>
+      </div>
       <div id="kartuStatistik" class="statistik"></div>
       <div class="panel"><h3>👩‍🏫 Guru Hari Ini</h3><div id="ringkasanHariIni" class="scroll">Memuat data asli…</div></div>
       <div class="panel"><h3>Portal</h3><div class="grid-portal">
@@ -570,7 +588,7 @@ function keluarSekarang(e){
   var awal=document.getElementById('awal');if(awal){awal.classList.remove('tersembunyi','animasi-awal');void awal.offsetWidth;awal.classList.add('animasi-awal');}
 }
 </script>
-<script src="config.js?v=20261229-dashboard-guru-murid"></script>
-<script src="app.js?v=20261229-dashboard-guru-murid"></script>
+<script src="config.js?v=20261229-quotes-kalender-foto"></script>
+<script src="app.js?v=20261229-quotes-kalender-foto"></script>
 </body>
 </html>

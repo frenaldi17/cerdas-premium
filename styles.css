@@ -353,3 +353,45 @@ button.panduan-kartu,.panduan-kembali,.btn-jepret,.btn-batal-kamera{position:rel
 .kelas-bar-atas{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:5px}
 .kelas-bar-rel{height:14px;border-radius:99px;background:#e8e2cf;overflow:hidden}
 .kelas-bar-rel i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#0b6b62,#d9b45b);transition:width .9s cubic-bezier(.2,1,.4,1)}
+
+/* ===== Quotes + Kalender Beranda, Foto Guru Membal ===== */
+.beranda-hero{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:stretch;margin-bottom:16px}
+.beranda-hero .panel{margin:0}
+.quotes-panel{background:linear-gradient(135deg,#fff8df,#fffdf4);border:1px solid #ecd28a;border-left:7px solid #d9a441;cursor:pointer}
+.quotes-kepala{color:#a66a00;font-weight:800;letter-spacing:1px;font-size:13px}
+.quotes-teks{font-family:Georgia,serif;font-style:italic;font-size:clamp(20px,2.6vw,30px);line-height:1.45;min-height:96px;margin:12px 0;color:#123b3a}
+.quotes-kursor{display:inline-block;width:3px;height:1em;background:#d9a441;vertical-align:-2px;animation:quotesKedip .8s infinite}
+@keyframes quotesKedip{50%{opacity:0}}
+.quotes-tokoh{font-weight:800;color:#0b4f4a}
+.quotes-tanggal{color:#6b7f7c;margin-top:8px;font-size:14px}
+.kalender-kepala{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.kalender-kepala b{color:#0b4f4a;font-size:17px}
+.kalender-kepala span{color:#a66a00;font-size:12px;font-weight:800;letter-spacing:1px}
+.kalender-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.kalender-grid .kal-dow{font-size:11px;font-weight:800;color:#55706d;padding:4px 0}
+.kalender-grid .kal-dow.minggu{color:#c81e1e}
+.kal-hari{padding:8px 0;border-radius:10px;font-size:14px;background:#f4f8f6}
+.kal-hari.kosong{background:transparent}
+.kal-hari.minggu{color:#c81e1e;font-weight:700}
+.kal-hari.merah{background:#fde8e8;color:#c81e1e;font-weight:800}
+.kal-hari.libur-sekolah{background:#e2f0ed;color:#0b4f4a;font-weight:700}
+.kal-hari.hari-ini{background:linear-gradient(135deg,#f2c66d,#d9a441);color:#123b3a;font-weight:900;box-shadow:0 0 0 3px #fff3cf,0 0 18px rgba(217,164,65,.65);animation:kalenderBercahaya 1.8s ease-in-out infinite}
+@keyframes kalenderBercahaya{50%{box-shadow:0 0 0 5px #fff3cf,0 0 26px rgba(217,164,65,.95)}}
+.kalender-legenda{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:12px;color:#55706d}
+.kalender-legenda i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.leg-hari-ini{background:linear-gradient(135deg,#f2c66d,#d9a441)}
+.leg-merah{background:#fde8e8}
+.leg-libur{background:#e2f0ed}
+.kalender-catatan{margin-top:10px;font-size:13px;color:#55706d;line-height:1.5}
+@media(max-width:980px){.beranda-hero{grid-template-columns:1fr}}
+.guru-membal-daftar{display:grid;gap:10px;margin-top:10px}
+.guru-membal{display:flex;gap:14px;align-items:center;background:#fffdf4;border:1px solid #e8e2cf;border-radius:16px;padding:12px 14px;animation:guruMembal .75s cubic-bezier(.2,1.6,.35,1) both;animation-delay:calc(var(--i)*.13s)}
+@keyframes guruMembal{0%{opacity:0;transform:translateY(34px) scale(.82)}60%{opacity:1;transform:translateY(-8px) scale(1.04)}100%{opacity:1;transform:none}}
+.guru-membal-foto{width:64px;height:64px;flex:0 0 64px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:20px;border:3px solid #d9a441;box-shadow:0 0 0 3px #fff,0 8px 18px rgba(0,0,0,.18);background:linear-gradient(135deg,#0b6b62,#0b4f4a);overflow:hidden}
+.guru-membal:nth-child(2n) .guru-membal-foto{background:linear-gradient(135deg,#b7791f,#7a4b12)}
+.guru-membal:nth-child(3n) .guru-membal-foto{background:linear-gradient(135deg,#287f73,#123f3a)}
+.guru-membal-foto img{width:100%;height:100%;object-fit:cover;display:block}
+.guru-membal-isi{min-width:0}
+.guru-membal-isi b{color:#123b3a}
+.guru-membal-isi .catatan{display:block}
+.guru-membal-jam{margin-top:3px;font-size:13px;color:#55706d}
