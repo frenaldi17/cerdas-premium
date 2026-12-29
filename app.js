@@ -92,6 +92,11 @@ function mainkanSuara() {
     if ($('awal').classList.contains('tersembunyi')) { a.pause(); a.currentTime = 0; }
   }).catch(() => {});
 }
+$('btnMasukPembuka').onclick = () => {
+  $('pembuka').classList.add('tersembunyi');
+  $('awal').classList.remove('tersembunyi');
+  suaraSudah = false; perbaruiJam(); mainkanSuara();
+};
 $('btnDengarkan').onclick = () => { suaraSudah = false; mainkanSuara(); };
 $('awal').addEventListener('pointerdown', e => {
   if (e.target.id !== 'btnDengarkan' && e.target.id !== 'btnLanjut') mainkanSuara();
@@ -142,6 +147,7 @@ $('btnLogin').onclick = async () => {
 $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLogin').click(); });
 
 function masukAplikasi() {
+  $('pembuka').classList.add('tersembunyi');
   $('awal').classList.add('tersembunyi');
   $('login').classList.add('tersembunyi');
   $('aplikasi').classList.remove('tersembunyi');
@@ -183,7 +189,7 @@ function keluar() {
     sessionStorage.removeItem(KUNCI_AKTIVITAS);
     sessionStorage.removeItem('CERDAS_PREMIUM_HALAMAN');
   } catch (e) {}
-  ['aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten',
+  ['pembuka','aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten',
    'kotakLonceng','layarSelfie','layarScan'].forEach(id => {
     const el = $(id); if (el) el.classList.add('tersembunyi');
   });
@@ -213,7 +219,7 @@ function keluar() {
 window.__cerdasKeluar = keluar;
 
 function bukaPortal(nama) {
-  if (!sesi) { $('aplikasi').classList.add('tersembunyi'); $('awal').classList.remove('tersembunyi'); return; }
+  if (!sesi) { $('aplikasi').classList.add('tersembunyi'); $('pembuka').classList.add('tersembunyi'); $('awal').classList.remove('tersembunyi'); return; }
   const peran = (sesi && sesi.identitas.peran) || {};
   if ((nama === 'arsip' && !peran.arsip) || (nama === 'admin' && !peran.admin) ||
       (nama === 'guru' && !peran.guru) || (nama === 'kelas' && !peran.kelas)) nama = 'beranda';
@@ -1589,6 +1595,8 @@ muatBootstrap();
       sessionStorage.removeItem(KUNCI_SESI);
       sessionStorage.removeItem(KUNCI_AKTIVITAS);
       sessionStorage.removeItem('CERDAS_PREMIUM_HALAMAN');
+      $('pembuka').classList.add('tersembunyi');
+      $('awal').classList.remove('tersembunyi');
       return;
     }
     const mentah = sessionStorage.getItem(KUNCI_SESI);
@@ -1601,6 +1609,7 @@ muatBootstrap();
       return;
     }
     sesi = JSON.parse(mentah);
+    masukAplikasi();
     const genPulih = generasiSesi;
     api('me', {}).then(hasil => {
       if (genPulih !== generasiSesi || sessionStorage.getItem(KUNCI_KELUAR)) return;
@@ -1609,8 +1618,13 @@ muatBootstrap();
       sessionStorage.setItem(KUNCI_SESI, JSON.stringify(sesi));
       masukAplikasi();
     }).catch(() => {
+      if (genPulih !== generasiSesi) return;
       sesi = null;
       sessionStorage.removeItem(KUNCI_SESI);
+      $('aplikasi').classList.add('tersembunyi');
+      ['btnPanduan','btnAsisten'].forEach(id => $(id).classList.add('tersembunyi'));
+      $('awal').classList.add('tersembunyi');
+      $('pembuka').classList.remove('tersembunyi');
     });
   } catch (e) { sesi = null; }
 })();

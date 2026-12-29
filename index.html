@@ -5,13 +5,35 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CERDAS — TK BKOW Purwaasih</title>
 <meta name="theme-color" content="#0b4f4a">
-<link rel="stylesheet" href="styles.css?v=20261228-keluar2">
+<link rel="stylesheet" href="styles.css?v=20261229-layar-pembuka">
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 </head>
 <body>
 
-<!-- ===== Halaman awal: tampilan CERDAS lama persis ===== -->
-<div id="awal" class="splash">
+<!-- ===== Layar pembuka paling awal CERDAS Premium ===== -->
+<div id="pembuka" class="pembuka">
+  <div class="pembuka-dalam">
+    <header class="pembuka-kepala">
+      <div class="pembuka-logo"><img src="logo-tk.png" alt="Logo TK BKOW Purwaasih"><img src="logo-kabupaten.png" alt="Logo Kabupaten Tasikmalaya"></div>
+      <div class="pembuka-brand"><div class="pembuka-cerdas">CERDAS</div><div class="pembuka-kepanjangan">Catatan Elektronik Rekap Data<br>Administrasi Sekolah</div></div>
+      <div class="pembuka-lonceng" aria-hidden="true">🔔</div>
+    </header>
+    <h1 class="pembuka-judul">Administrasi TK rapi,<br>guru tinggal <span>mengajar.</span></h1>
+    <p class="pembuka-teks">Absen guru dengan GPS dan selfie, kehadiran anak lewat kartu QR, surat dan rekap resmi, sampai asisten AI — satu sistem untuk TK BKOW Purwaasih, Ciawi, Kabupaten Tasikmalaya.</p>
+    <img class="pembuka-ilustrasi" src="ilustrasi-pembuka.jpg" alt="Ilustrasi guru menyambut anak-anak TK BKOW Purwaasih">
+    <div class="pembuka-kartu-grid">
+      <div class="pembuka-kartu"><span>📍</span><strong>Absen Guru</strong><small>GPS 50 m + selfie</small></div>
+      <div class="pembuka-kartu"><span>▦</span><strong>QR Anak</strong><small>Datang &amp; pulang</small></div>
+      <div class="pembuka-kartu"><span>📄</span><strong>Surat &amp; Rekap</strong><small>Resmi</small></div>
+      <div class="pembuka-kartu"><span>✨</span><strong>Asisten CERDAS AI</strong><small>Bantu administrasi</small></div>
+    </div>
+    <button id="btnMasukPembuka" class="btn-masuk-pembuka" type="button">🛡️ Masuk CERDAS <span>→</span></button>
+    <div class="pembuka-footer">TK BKOW Purwaasih · Ciawi, Tasikmalaya</div>
+  </div>
+</div>
+
+<!-- ===== Halaman awal suara AI: tampilan CERDAS lama persis ===== -->
+<div id="awal" class="splash tersembunyi">
   <span class="awan" style="left:22px;top:26px">☁️</span><span class="awan" style="right:22px;top:52px">☁️</span>
   <span class="bintang" style="left:64px;top:110px">★</span><span class="bintang" style="right:66px;top:118px">★</span>
   <div class="splash-logo"><img src="logo-tk.png" alt="Logo TK BKOW Purwaasih"><img src="logo-kabupaten.png" alt="Logo Kabupaten Tasikmalaya"></div>
@@ -510,14 +532,14 @@ function keluarSekarang(e){
       sessionStorage.removeItem('CERDAS_PREMIUM_HALAMAN');}catch(_){}
   document.querySelectorAll('video').forEach(function(v){
     try{if(v.srcObject)v.srcObject.getTracks().forEach(function(t){t.stop();});v.pause();}catch(_){}});
-  ['aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten','kotakLonceng','layarSelfie','layarScan']
+  ['pembuka','aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten','kotakLonceng','layarSelfie','layarScan']
     .forEach(function(id){var el=document.getElementById(id);if(el)el.classList.add('tersembunyi');});
   document.body.classList.remove('kamera-terbuka');
   var pin=document.getElementById('pin');if(pin)pin.value='';
   var awal=document.getElementById('awal');if(awal)awal.classList.remove('tersembunyi');
 }
 </script>
-<script src="config.js?v=20261228-keluar2"></script>
-<script src="app.js?v=20261228-keluar2"></script>
+<script src="config.js?v=20261229-layar-pembuka"></script>
+<script src="app.js?v=20261229-layar-pembuka"></script>
 </body>
 </html>
