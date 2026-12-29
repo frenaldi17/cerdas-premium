@@ -83,6 +83,12 @@ function sentuhAktivitas() { sessionStorage.setItem(KUNCI_AKTIVITAS, String(Date
   document.addEventListener(ev, () => { if (sesi) sentuhAktivitas(); }, { passive: true }));
 
 /* ===== Halaman awal + suara ===== */
+function tampilkanAwal() {
+  const awal = $('awal');
+  awal.classList.remove('tersembunyi', 'animasi-awal');
+  void awal.offsetWidth; /* paksa animasi mulai ulang tiap tampil */
+  awal.classList.add('animasi-awal');
+}
 let suaraSudah = false;
 function mainkanSuara() {
   if (suaraSudah || $('awal').classList.contains('tersembunyi')) return;
@@ -94,7 +100,7 @@ function mainkanSuara() {
 }
 $('btnMasukPembuka').onclick = () => {
   $('pembuka').classList.add('tersembunyi');
-  $('awal').classList.remove('tersembunyi');
+  tampilkanAwal();
   suaraSudah = false; perbaruiJam(); mainkanSuara();
 };
 $('btnDengarkan').onclick = () => { suaraSudah = false; mainkanSuara(); };
@@ -194,7 +200,7 @@ function keluar() {
     const el = $(id); if (el) el.classList.add('tersembunyi');
   });
   document.body.classList.remove('kamera-terbuka');
-  $('awal').classList.remove('tersembunyi');
+  tampilkanAwal();
   // Bersih-bersih sesudah UI pindah, semuanya dijaga try/catch.
   try {
     spesimenCache = ''; kelasData = null; kelasPilihan = '';
@@ -219,7 +225,7 @@ function keluar() {
 window.__cerdasKeluar = keluar;
 
 function bukaPortal(nama) {
-  if (!sesi) { $('aplikasi').classList.add('tersembunyi'); $('pembuka').classList.add('tersembunyi'); $('awal').classList.remove('tersembunyi'); return; }
+  if (!sesi) { $('aplikasi').classList.add('tersembunyi'); $('pembuka').classList.add('tersembunyi'); tampilkanAwal(); return; }
   const peran = (sesi && sesi.identitas.peran) || {};
   if ((nama === 'arsip' && !peran.arsip) || (nama === 'admin' && !peran.admin) ||
       (nama === 'guru' && !peran.guru) || (nama === 'kelas' && !peran.kelas)) nama = 'beranda';
@@ -1596,7 +1602,7 @@ muatBootstrap();
       sessionStorage.removeItem(KUNCI_AKTIVITAS);
       sessionStorage.removeItem('CERDAS_PREMIUM_HALAMAN');
       $('pembuka').classList.add('tersembunyi');
-      $('awal').classList.remove('tersembunyi');
+      tampilkanAwal();
       return;
     }
     const mentah = sessionStorage.getItem(KUNCI_SESI);

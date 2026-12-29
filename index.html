@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CERDAS — TK BKOW Purwaasih</title>
 <meta name="theme-color" content="#0b4f4a">
-<link rel="stylesheet" href="styles.css?v=20261229-layar-pembuka">
+<link rel="stylesheet" href="styles.css?v=20261229-animasi-laptop">
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 </head>
 <body>
@@ -34,8 +34,8 @@
 
 <!-- ===== Halaman awal suara AI: tampilan CERDAS lama persis ===== -->
 <div id="awal" class="splash tersembunyi">
-  <span class="awan" style="left:22px;top:26px">☁️</span><span class="awan" style="right:22px;top:52px">☁️</span>
-  <span class="bintang" style="left:64px;top:110px">★</span><span class="bintang" style="right:66px;top:118px">★</span>
+  <span class="awan" style="left:6%;top:26px">☁️</span><span class="awan awan-kanan" style="right:6%;top:52px">☁️</span>
+  <span class="bintang" style="left:12%;top:120px">★</span><span class="bintang bintang-kanan" style="right:12%;top:128px">★</span>
   <div class="splash-logo"><img src="logo-tk.png" alt="Logo TK BKOW Purwaasih"><img src="logo-kabupaten.png" alt="Logo Kabupaten Tasikmalaya"></div>
   <div class="maskot">🎓</div>
   <div class="splash-cerdas">CERDAS</div>
@@ -536,10 +536,10 @@ function keluarSekarang(e){
     .forEach(function(id){var el=document.getElementById(id);if(el)el.classList.add('tersembunyi');});
   document.body.classList.remove('kamera-terbuka');
   var pin=document.getElementById('pin');if(pin)pin.value='';
-  var awal=document.getElementById('awal');if(awal)awal.classList.remove('tersembunyi');
+  var awal=document.getElementById('awal');if(awal){awal.classList.remove('tersembunyi','animasi-awal');void awal.offsetWidth;awal.classList.add('animasi-awal');}
 }
 </script>
-<script src="config.js?v=20261229-layar-pembuka"></script>
-<script src="app.js?v=20261229-layar-pembuka"></script>
+<script src="config.js?v=20261229-animasi-laptop"></script>
+<script src="app.js?v=20261229-animasi-laptop"></script>
 </body>
 </html>

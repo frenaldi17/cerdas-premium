@@ -199,19 +199,28 @@ body.kamera-terbuka{overflow:hidden}
 @media (max-width:640px){.layar-kamera-kepala strong{font-size:17px}.btn-jepret{font-size:19px;padding:17px}.btn-batal-kamera{padding:15px 22px;font-size:16px}.layar-kamera .popup-terbaca{font-size:17px}}
 @media print{.layar-kamera{display:none!important}}
 
-/* Animasi halaman awal persis CERDAS lama V8.9: splashTurun + awanMelayang.
-   Hanya di #awal; awan/bintang tidak menangkap klik. */
-#awal .awan{font-size:24px;opacity:.8;pointer-events:none;animation:awanMelayang 5s ease-in-out infinite alternate}
-#awal .bintang{color:#f2b705;font-size:17px;pointer-events:none;animation:awanMelayang 3.5s ease-in-out infinite alternate}
-#awal .splash-logo{animation:splashTurun .8s ease both}
-#awal .maskot{animation:splashTurun .8s .25s ease both}
-#awal .splash-cerdas{animation:splashTurun .8s .15s ease both}
-#awal .splash-sekolah{animation:splashTurun .8s .35s ease both}
-#awal .splash-kepanjangan{animation:splashTurun .8s .55s ease both}
-#awal .btn-lanjut{animation:splashTurun .8s .8s ease both}
-@keyframes splashTurun{from{transform:translateY(-70px);opacity:0}to{transform:translateY(0);opacity:1}}
-@keyframes awanMelayang{from{transform:translateY(0)}to{transform:translateY(-8px)}}
-@media (prefers-reduced-motion:reduce){#awal .awan,#awal .bintang,#awal .splash-logo,#awal .maskot,#awal .splash-cerdas,#awal .splash-sekolah,#awal .splash-kepanjangan,#awal .btn-lanjut{animation:none}}
+/* Animasi halaman awal CERDAS lama: logo/tulisan turun, awan & bintang bergerak.
+   Kelas .animasi-awal dipasang ulang tiap halaman awal tampil (app.js
+   tampilkanAwal) supaya animasi selalu mulai dari awal di HP dan laptop.
+   Sengaja TIDAK dimatikan prefers-reduced-motion: di laptop Windows yang
+   efek animasinya mati, aturan itu membuat halaman awal diam total
+   sementara di HP bergerak (dilaporkan Feby 29 Des 2026). */
+#awal .awan{font-size:clamp(34px,5vw,58px);opacity:.9;pointer-events:none;will-change:transform}
+#awal .bintang{color:#f2b705;font-size:clamp(22px,3vw,34px);pointer-events:none;will-change:transform;text-shadow:0 0 10px rgba(242,183,5,.65)}
+#awal.animasi-awal .awan{animation:awanMelayang 3.2s ease-in-out infinite alternate}
+#awal.animasi-awal .awan.awan-kanan{animation-duration:4s;animation-delay:.6s}
+#awal.animasi-awal .bintang{animation:bintangMelayang 2.2s ease-in-out infinite alternate}
+#awal.animasi-awal .bintang.bintang-kanan{animation-duration:2.8s;animation-delay:.4s}
+#awal.animasi-awal .splash-logo{animation:splashTurun .9s ease both}
+#awal.animasi-awal .splash-cerdas{animation:splashTurun .9s .15s ease both}
+#awal.animasi-awal .maskot{animation:splashTurun .9s .25s ease both}
+#awal.animasi-awal .splash-sekolah{animation:splashTurun .9s .35s ease both}
+#awal.animasi-awal .splash-kepanjangan{animation:splashTurun .9s .55s ease both}
+#awal.animasi-awal .splash-tanggal,#awal.animasi-awal .splash-jam{animation:splashTurun .9s .65s ease both}
+#awal.animasi-awal .btn-lanjut{animation:splashTurun .9s .8s ease both}
+@keyframes splashTurun{from{transform:translateY(-90px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes awanMelayang{from{transform:translate(-14px,10px)}to{transform:translate(18px,-16px)}}
+@keyframes bintangMelayang{from{transform:translateY(8px) scale(.85);opacity:.55}to{transform:translateY(-14px) scale(1.2);opacity:1}}
 
 /* Layar pembuka paling awal CERDAS Premium (pratinjau disetujui Feby) */
 .pembuka{min-height:100dvh;background:radial-gradient(900px 500px at 85% -10%,#145a50 0,transparent 60%),linear-gradient(180deg,#06332f,#042622);color:#fff;padding:22px 18px 28px}
