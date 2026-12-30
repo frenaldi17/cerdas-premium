@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CERDAS — TK BKOW Purwaasih</title>
 <meta name="theme-color" content="#0b4f4a">
-<link rel="icon" href="favicon.ico?v=20261230-asisten-melayang-final" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=20261230-asisten-melayang-final">
-<link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=20261230-asisten-melayang-final">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261230-asisten-melayang-final">
-<link rel="stylesheet" href="styles.css?v=20261230-asisten-melayang-final">
+<link rel="icon" href="favicon.ico?v=20261230-neon-konfeti-final" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=20261230-neon-konfeti-final">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=20261230-neon-konfeti-final">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261230-neon-konfeti-final">
+<link rel="stylesheet" href="styles.css?v=20261230-neon-konfeti-final">
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 </head>
 <body>
@@ -31,7 +31,7 @@
       <div class="pembuka-kartu"><span>📄</span><strong>Surat &amp; Rekap</strong><small>Resmi</small></div>
       <div class="pembuka-kartu"><span>✨</span><strong>Asisten CERDAS AI</strong><small>Bantu administrasi</small></div>
     </div>
-    <button id="btnMasukPembuka" class="btn-masuk-pembuka" type="button">🛡️ Masuk CERDAS <span>→</span></button>
+    <button id="btnMasukPembuka" class="btn-masuk-pembuka garis-neon" type="button">🛡️ Masuk CERDAS <span>→</span></button>
     <div class="pembuka-footer">TK BKOW Purwaasih · Ciawi, Tasikmalaya</div>
   </div>
 </div>
@@ -55,7 +55,7 @@
   <div id="splashJam" class="splash-jam">--:--:--</div>
   <div class="splash-footer">© <span id="tahunFooter">2027</span> TK BKOW Purwaasih · Sistem Administrasi Sekolah Digital</div>
   <button id="btnDengarkan" class="btn-dengarkan" type="button">🔊 Dengarkan</button>
-  <button id="btnLanjut" class="btn-lanjut" type="button">Lanjutkan →</button>
+  <button id="btnLanjut" class="btn-lanjut garis-neon" type="button">Lanjutkan →</button>
   <audio id="audioSelamatDatang" src="suara-selamat-datang.mp3" preload="auto"></audio>
 </div>
 
@@ -116,7 +116,7 @@
     <header class="atas">
       <div><h2 id="judulHalaman">Beranda</h2><p id="sapaan"></p></div>
       <div class="baris-tombol">
-        <button id="btnLonceng" class="sekunder lonceng" type="button" aria-label="Pengingat absen">🔔</button>
+        <button id="btnLonceng" class="sekunder lonceng" type="button" aria-label="Pengingat absen">🔔<span id="badgePengajuan" class="badge-pengajuan tersembunyi" aria-label="Pengajuan menunggu"></span></button>
         <button id="btnSegarkan" class="sekunder" type="button">↻ Segarkan</button>
         <button id="btnMenuPortal" class="sekunder menu-portal-atas" type="button">⬅️ Menu Portal</button>
         <button id="btnKeluar" class="keluar-atas" type="button" onclick="keluarSekarang(event)">🚪 Keluar</button>
@@ -179,7 +179,7 @@
         </div>
         <p id="statusGPS" class="status-gps">GPS belum dibaca. Buka kamera selfie untuk membaca GPS.</p>
         <p id="absenPesan" class="msg" role="status"></p>
-        <button id="btnKirimAbsen" class="btn btn-masuk besar" type="button" disabled>📨 Kirim Absen Masuk</button>
+        <button id="btnKirimAbsen" class="btn btn-masuk besar garis-neon" type="button" disabled>📨 Kirim Absen Masuk</button>
         <p class="catatan" id="absenSyarat">Syarat kirim: foto selfie live + GPS terbaca di area sekolah.</p>
       </div>
       <div data-guru-panel="pengajuan" class="panel tersembunyi">
@@ -564,8 +564,25 @@
   </div>
 </div>
 
+<!-- Pop-up pengajuan izin masuk: meluncur dari atas, hanya kepala
+     sekolah / operator / Admin Aplikasi, data asli dari server. -->
+<div id="popupPengajuan" class="popup-pengajuan tersembunyi" role="alertdialog" aria-live="polite" aria-label="Pengajuan izin baru masuk">
+  <div class="popup-pengajuan-kartu">
+    <div class="popup-pengajuan-ikon" aria-hidden="true">🔔</div>
+    <div class="popup-pengajuan-isi">
+      <strong id="popupPengajuanJudul">Pengajuan izin baru masuk</strong>
+      <p id="popupPengajuanDetail"></p>
+      <div class="popup-pengajuan-tombol">
+        <button id="btnLihatPengajuan" class="utama" type="button">👀 Lihat Pengajuan</button>
+        <button id="btnNantiPengajuan" class="sekunder" type="button">Nanti Saja</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Centang sukses: hanya tampil sesudah server menyatakan berhasil -->
 <div id="suksesOverlay" class="sukses-overlay tersembunyi" role="status" aria-live="polite">
+  <div id="konfetiWadah" class="konfeti-wadah" aria-hidden="true"></div>
   <div class="sukses-kartu">
     <svg class="sukses-svg" viewBox="0 0 120 120" aria-hidden="true">
       <circle class="sukses-lingkaran" cx="60" cy="60" r="54"></circle>
@@ -605,14 +622,14 @@ function keluarSekarang(e){
       sessionStorage.removeItem('CERDAS_PREMIUM_HALAMAN');}catch(_){}
   document.querySelectorAll('video').forEach(function(v){
     try{if(v.srcObject)v.srcObject.getTracks().forEach(function(t){t.stop();});v.pause();}catch(_){}});
-  ['pembuka','aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten','kotakLonceng','layarSelfie','layarScan','loadingPinOverlay','suksesOverlay']
+  ['pembuka','aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten','kotakLonceng','layarSelfie','layarScan','loadingPinOverlay','suksesOverlay','popupPengajuan']
     .forEach(function(id){var el=document.getElementById(id);if(el)el.classList.add('tersembunyi');});
   document.body.classList.remove('kamera-terbuka');
   var pin=document.getElementById('pin');if(pin)pin.value='';
   var awal=document.getElementById('awal');if(awal){awal.classList.remove('tersembunyi','animasi-awal');void awal.offsetWidth;awal.classList.add('animasi-awal');}
 }
 </script>
-<script src="config.js?v=20261230-asisten-melayang-final"></script>
-<script src="app.js?v=20261230-asisten-melayang-final"></script>
+<script src="config.js?v=20261230-neon-konfeti-final"></script>
+<script src="app.js?v=20261230-neon-konfeti-final"></script>
 </body>
 </html>

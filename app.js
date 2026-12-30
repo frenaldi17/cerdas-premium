@@ -133,8 +133,37 @@ document.addEventListener('DOMContentLoaded', () => {
 if (document.readyState !== 'loading') {
   const b = $('btnSuksesTutup'); if (b) b.onclick = tutupSukses;
 }
-function tampilSukses(judul, detail, tanpaBlok) {
+function semburKonfeti() {
+  const wadah = $('konfetiWadah'); if (!wadah) return;
+  wadah.innerHTML = '';
+  const warna = ['#f2b705','#ffe38a','#0b6e63','#2fa38f','#fff3c4','#e3b94e'];
+  for (let i = 0; i < 70; i++) {
+    const k = document.createElement('i');
+    const bintang = i % 4 === 0;
+    if (bintang) {
+      k.textContent = '★';
+      k.style.color = warna[i % warna.length];
+      k.style.fontSize = (12 + Math.random() * 14) + 'px';
+      k.style.fontStyle = 'normal'; k.style.lineHeight = '1';
+    } else {
+      const ukuran = 6 + Math.random() * 7;
+      k.style.width = ukuran + 'px';
+      k.style.height = (i % 3 === 0 ? ukuran : ukuran * 0.45) + 'px';
+      k.style.background = warna[i % warna.length];
+      k.style.borderRadius = i % 3 === 0 ? '50%' : '2px';
+    }
+    k.style.left = (Math.random() * 100) + '%';
+    k.style.setProperty('--geser', Math.round((Math.random() - 0.5) * 260) + 'px');
+    k.style.setProperty('--putar', Math.round(360 + Math.random() * 540) + 'deg');
+    k.style.setProperty('--dur', (2 + Math.random() * 1.3).toFixed(2) + 's');
+    k.style.setProperty('--tunda', (Math.random() * 0.45).toFixed(2) + 's');
+    wadah.appendChild(k);
+  }
+}
+function tampilSukses(judul, detail, tanpaBlok, konfeti) {
   const ov = $('suksesOverlay'); if (!ov) return;
+  if (konfeti) semburKonfeti();
+  else { const w = $('konfetiWadah'); if (w) w.innerHTML = ''; }
   $('suksesJudul').textContent = judul;
   $('suksesDetail').textContent = detail || '';
   ov.classList.toggle('tanpa-blok', !!tanpaBlok);
@@ -147,6 +176,7 @@ function tampilSukses(judul, detail, tanpaBlok) {
 function tutupSukses() {
   const ov = $('suksesOverlay'); if (!ov) return;
   ov.classList.add('tersembunyi'); ov.classList.remove('sukses-jalan');
+  const w = $('konfetiWadah'); if (w) w.innerHTML = '';
 }
 
 /* Loading sesudah PIN: pop-up tampil seketika klik Masuk (sebelum
@@ -425,6 +455,10 @@ function masukAplikasi(dariLoginBaru) {
     sinkronHariLiburApk();
     if (dariLoginBaru) bunyikanSapaanUser();
   }, 900);
+  setTimeout(() => {
+    if (!sesi || gen !== generasiSesi) return;
+    cekPengajuanMasuk();
+  }, 1700);
 }
 function keluar() {
   // UI pindah ke halaman awal PALING DULU, sebelum bersih-bersih apa pun.
@@ -443,10 +477,11 @@ function keluar() {
   } catch (e) {}
   clearTimeout(loadingPinTimer);
   ['pembuka','aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten',
-   'kotakLonceng','layarSelfie','layarScan','loadingPinOverlay'].forEach(id => {
+   'kotakLonceng','layarSelfie','layarScan','loadingPinOverlay','popupPengajuan'].forEach(id => {
     const el = $(id); if (el) el.classList.add('tersembunyi');
   });
   document.body.classList.remove('kamera-terbuka');
+  perbaruiBadgePengajuan(0);
   tutupSukses();
   try { berhentiQuotes(); } catch (e) {}
   tampilkanAwal('mundur');
@@ -527,6 +562,35 @@ document.querySelectorAll('.grid-portal button').forEach(kartu => {
   kartu.addEventListener('pointerleave', lurus);
   kartu.addEventListener('pointerup', () => setTimeout(lurus, 180));
   kartu.addEventListener('pointercancel', lurus);
+});
+
+/* Partikel bintang emas beterbangan dari titik sentuh/klik kartu
+   portal, berbarengan Ripple Membal + miring 3D. Tampilan saja. */
+document.querySelectorAll('.grid-portal button').forEach(kartu => {
+  kartu.addEventListener('pointerdown', e => {
+    if (kartu.classList.contains('tersembunyi')) return;
+    const x = e.clientX || innerWidth / 2, y = e.clientY || innerHeight / 2;
+    for (let i = 0; i < 14; i++) {
+      const b = document.createElement('span');
+      b.className = 'partikel-bintang'; b.textContent = '★';
+      b.style.left = x + 'px'; b.style.top = y + 'px';
+      b.style.fontSize = (10 + Math.random() * 13) + 'px';
+      if (i % 3 === 0) b.style.color = '#ffe38a';
+      document.body.appendChild(b);
+      const sudut = (Math.PI * 2 * i) / 14 + Math.random() * 0.5;
+      const jarak = 55 + Math.random() * 85;
+      const dx = Math.round(Math.cos(sudut) * jarak);
+      const dy = Math.round(Math.sin(sudut) * jarak - 34);
+      const anim = b.animate([
+        { transform: 'translate(-50%,-50%) scale(.4) rotate(0deg)', opacity: 1 },
+        { transform: 'translate(calc(-50% + ' + dx + 'px),calc(-50% + ' + dy +
+            'px)) scale(1.15) rotate(' + Math.round(120 + Math.random() * 240) + 'deg)',
+          opacity: 0 }
+      ], { duration: 650 + Math.random() * 320, easing: 'cubic-bezier(.17,.84,.44,1)' });
+      anim.onfinish = () => b.remove();
+      setTimeout(() => b.remove(), 1200);
+    }
+  }, { passive: true });
 });
 
 $('btnSegarkan').onclick = () => bukaPortal(halaman);
@@ -712,6 +776,7 @@ function gambarDashboard(d) {
     sesi.settings = d.settings || sesi.settings;
     const a = d.admin;
     if (a) {
+      perbaruiBadgePengajuan(Number(a.pengajuanMenunggu || 0));
       const r = a.ringkasan || {};
       $('kartuStatistik').innerHTML =
         [['Total Guru', r.total], ['Hadir', r.hadir], ['Terlambat', r.terlambat],
@@ -951,7 +1016,8 @@ $('btnKirimAbsen').onclick = async () => {
       fotoBase64: fotoDataUrl ? fotoDataUrl.split(',')[1] : '' });
     pesan('absenPesan', (hasil && hasil.pesan) || 'Absen tersimpan. Terima kasih!', true);
     tampilSukses(jenisAbsen === 'pulang' ? 'Absen Pulang Berhasil' : 'Absen Masuk Berhasil',
-      ((sesi && sesi.identitas.nama) || '') + ' · ' + tanggalWib() + ' pukul ' + jamWib() + ' WIB');
+      ((sesi && sesi.identitas.nama) || '') + ' · ' + tanggalWib() + ' pukul ' + jamWib() + ' WIB',
+      false, true);
     fotoDataUrl = ''; fotoMentah = null;
     $('fotoSelfie').classList.add('tersembunyi');
     $('btnFotoUlang').classList.add('tersembunyi');
@@ -1728,6 +1794,89 @@ function trenHtml(tren, judul) {
       esc(t.hari || String(t.tanggal).slice(5)) + '</small></div>').join('') + '</div>';
 }
 
+
+/* ===== Pop-up pengajuan izin masuk meluncur dari atas =====
+   Hanya kepala sekolah / operator / Admin Aplikasi (peran.admin).
+   Data asli dari admin.pengajuanList (backend V8.15, tidak berubah).
+   Pop-up hanya untuk pengajuan Menunggu yang belum pernah ditampilkan
+   di sesi tab ini; angka merah di lonceng tetap sampai diperiksa.
+   Cek awal ditunda sesudah Beranda tergambar (anti-freeze), lalu
+   dicek berkala 2 menit selama aplikasi terbuka. */
+let jumlahPengajuanMenunggu = 0, cekPengajuanJanji = null;
+function perbaruiBadgePengajuan(jumlah) {
+  const badge = $('badgePengajuan'); if (!badge) return;
+  const naik = jumlah > jumlahPengajuanMenunggu;
+  jumlahPengajuanMenunggu = jumlah;
+  badge.textContent = jumlah > 99 ? '99+' : String(jumlah);
+  badge.classList.toggle('tersembunyi', !jumlah);
+  if (naik && jumlah) {
+    badge.classList.remove('goyang'); void badge.offsetWidth;
+    badge.classList.add('goyang');
+  }
+}
+function kunciPengajuanTerlihat() {
+  return 'CERDAS_PENGAJUAN_TERLIHAT_' + ((sesi && sesi.identitas.id) || '');
+}
+function pengajuanTerlihat() {
+  try { return JSON.parse(sessionStorage.getItem(kunciPengajuanTerlihat()) || '[]'); }
+  catch (e) { return []; }
+}
+function tandaiPengajuanTerlihat(rows) {
+  try {
+    const gabung = [...new Set([...pengajuanTerlihat(),
+      ...rows.map(r => String(r.idPengajuan))])];
+    sessionStorage.setItem(kunciPengajuanTerlihat(), JSON.stringify(gabung));
+  } catch (e) {}
+}
+function sembunyiPopupPengajuan() {
+  const pop = $('popupPengajuan'); if (!pop) return;
+  pop.classList.add('tersembunyi'); pop.classList.remove('tampil');
+}
+function tampilPopupPengajuan(rows, terbaru) {
+  const pop = $('popupPengajuan'); if (!pop) return;
+  $('popupPengajuanJudul').textContent = rows.length > 1
+    ? rows.length + ' pengajuan izin menunggu persetujuan'
+    : 'Pengajuan izin baru masuk';
+  $('popupPengajuanDetail').textContent =
+    (terbaru.nama || 'Guru') + ' mengajukan ' + (terbaru.jenis || 'izin') +
+    ' tanggal ' + (terbaru.mulai || '-') +
+    (terbaru.selesai && terbaru.selesai !== terbaru.mulai
+      ? ' s.d. ' + terbaru.selesai : '') +
+    (terbaru.alasan ? '. Alasan: ' + terbaru.alasan : '') + '.';
+  pop.classList.remove('tersembunyi', 'tampil');
+  void pop.offsetWidth;
+  pop.classList.add('tampil');
+}
+async function cekPengajuanMasuk() {
+  if (!sesi || !(sesi.identitas.peran || {}).admin) return;
+  if (cekPengajuanJanji) return cekPengajuanJanji;
+  const gen = generasiSesi;
+  cekPengajuanJanji = (async () => {
+    try {
+      const rows = await api('admin.pengajuanList', {});
+      if (!sesi || gen !== generasiSesi) return; // sudah Keluar
+      const menunggu = (rows || []).filter(r => r.status === 'Menunggu');
+      perbaruiBadgePengajuan(menunggu.length);
+      const terlihat = pengajuanTerlihat();
+      const baru = menunggu.filter(r => !terlihat.includes(String(r.idPengajuan)));
+      if (baru.length) {
+        tampilPopupPengajuan(menunggu, baru[baru.length - 1]);
+        tandaiPengajuanTerlihat(menunggu);
+      }
+    } catch (e) { /* diam saja: pop-up tidak boleh mengganggu aplikasi */ }
+    finally { cekPengajuanJanji = null; }
+  })();
+  return cekPengajuanJanji;
+}
+setInterval(() => { if (sesi && !document.hidden) cekPengajuanMasuk(); }, 120000);
+$('btnNantiPengajuan').onclick = sembunyiPopupPengajuan;
+$('btnLihatPengajuan').onclick = () => {
+  sembunyiPopupPengajuan();
+  bukaPortal('admin');
+  const tombol = document.querySelector('[data-admin="pengajuan"]');
+  if (tombol) tombol.click();
+};
+
 /* ===== Portal Admin ===== */
 function muatAdmin() { muatAdminPanel('dashboard'); }
 function muatAdminPanel(p) {
@@ -1806,6 +1955,9 @@ async function muatPengajuanAdmin() {
   tampilSkeleton('adminPengajuanList', skeletonDaftar(4));
   try {
     const rows = await api('admin.pengajuanList', {});
+    const menungguAdmin = (rows || []).filter(r => r.status === 'Menunggu');
+    perbaruiBadgePengajuan(menungguAdmin.length);
+    tandaiPengajuanTerlihat(menungguAdmin);
     $('adminPengajuanList').innerHTML = rows.length
       ? '<table><thead><tr><th>Nama</th><th>Jenis</th><th>Tanggal</th><th>Alasan</th><th>Status</th><th>Keputusan</th></tr></thead><tbody>' +
         rows.map(r => '<tr><td><b>' + esc(r.nama) + '</b></td><td>' + esc(r.jenis) + '</td><td>' +
