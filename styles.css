@@ -54,7 +54,13 @@ input,select,textarea{width:100%;padding:12px 14px;border:1px solid var(--garis)
 .brand-samping .sapaan-jam{background:#ffe38a;border-color:#ffe38a;color:#7a5200;font-size:13px}
 #menuPortal{display:grid;gap:8px;margin-top:18px}
 #menuPortal button{border:0;border-radius:14px;padding:14px;text-align:left;background:transparent;color:#e9f5f3;font-weight:800}
-#menuPortal button.aktif,#menuPortal button:hover{background:#fff;color:var(--teal)}
+#menuPortal button.aktif{background:#fff;color:var(--teal)}
+/* V4: hover putih hanya mouse beneran. Di HP sentuh, :hover nempel
+   di tab terakhir diketuk (Portal Guru) walau panel sudah pindah
+   ke Beranda, jadi dua tab kelihatan nyala. */
+@media (hover:hover) and (pointer:fine){
+  #menuPortal button:not(.aktif):hover{background:rgba(255,255,255,.16);color:#fff}
+}
 .isi{min-width:0;padding:26px 28px 110px}
 .atas{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
 .atas h2{margin:0;font-size:32px}.atas p{margin:5px 0 0;color:var(--muted)}

@@ -527,8 +527,15 @@ function bukaPortal(nama, tanpaTransisi) {
   sessionStorage.setItem('CERDAS_PREMIUM_HALAMAN', nama);
   ['beranda','guru','kelas','arsip','admin'].forEach(p =>
     $('halaman-' + p).classList.toggle('tersembunyi', p !== nama));
-  document.querySelectorAll('#menuPortal button').forEach(b =>
-    b.classList.toggle('aktif', b.dataset.portal === nama));
+  /* V4: tepat SATU tab aktif sesuai panel yang tampil. Semua tab
+     dimatikan dulu, baru tab panel ini dinyalakan; fokus sisa
+     ketukan tab lama dilepas biar tidak kelihatan nyala dobel. */
+  document.querySelectorAll('#menuPortal button').forEach(b => {
+    const aktif = b.dataset.portal === nama;
+    b.classList.toggle('aktif', aktif);
+    if (aktif) b.setAttribute('aria-current', 'page');
+    else { b.removeAttribute('aria-current'); if (document.activeElement === b) b.blur(); }
+  });
   $('judulHalaman').textContent = { beranda: 'Beranda', guru: 'Portal Guru', kelas: 'Portal Kelas',
     arsip: 'Manajemen Arsip', admin: 'Portal Admin' }[nama];
   pesan('pesan', '', true);
