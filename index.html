@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CERDAS — TK BKOW Purwaasih</title>
 <meta name="theme-color" content="#0b4f4a">
-<link rel="icon" href="favicon.ico?v=20261229-quotes-kalender-foto" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=20261229-quotes-kalender-foto">
-<link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=20261229-quotes-kalender-foto">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261229-quotes-kalender-foto">
-<link rel="stylesheet" href="styles.css?v=20261229-quotes-kalender-foto">
+<link rel="icon" href="favicon.ico?v=20261230-asisten-melayang-final" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=20261230-asisten-melayang-final">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=20261230-asisten-melayang-final">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261230-asisten-melayang-final">
+<link rel="stylesheet" href="styles.css?v=20261230-asisten-melayang-final">
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 </head>
 <body>
@@ -38,13 +38,19 @@
 
 <!-- ===== Halaman awal suara AI: tampilan CERDAS lama persis ===== -->
 <div id="awal" class="splash tersembunyi">
-  <span class="awan" style="left:6%;top:26px">☁️</span><span class="awan awan-kanan" style="right:6%;top:52px">☁️</span>
-  <span class="bintang" style="left:12%;top:120px">★</span><span class="bintang bintang-kanan" style="right:12%;top:128px">★</span>
+  <div class="langit" aria-hidden="true">
+    <div class="langit-bintang"></div>
+    <div class="langit-bulan"></div>
+    <div class="langit-matahari"><div class="langit-sinar"></div><div class="langit-surya"></div></div>
+    <div class="langit-awan awan-a"></div><div class="langit-awan awan-b"></div><div class="langit-awan awan-c"></div>
+    <div class="langit-bukit"></div><div class="langit-bukit bukit-b"></div>
+  </div>
   <div class="splash-logo"><img src="logo-tk.png" alt="Logo TK BKOW Purwaasih"><img src="logo-kabupaten.png" alt="Logo Kabupaten Tasikmalaya"></div>
   <div class="maskot">🎓</div>
   <div class="splash-cerdas">CERDAS</div>
   <div class="splash-sekolah">TK BKOW Purwaasih</div>
   <div class="splash-kepanjangan">Catatan Elektronik Rekap Data Administrasi Sekolah</div>
+  <div id="splashSapaan" class="splash-sapaan"></div>
   <div id="splashTanggal" class="splash-tanggal"></div>
   <div id="splashJam" class="splash-jam">--:--:--</div>
   <div class="splash-footer">© <span id="tahunFooter">2027</span> TK BKOW Purwaasih · Sistem Administrasi Sekolah Digital</div>
@@ -545,7 +551,12 @@
   <div class="scan-bingkai-wrap">
     <video id="scanVideo" playsinline muted></video>
     <div class="bingkai-pindai" aria-hidden="true"></div>
-    <div id="popupTerbaca" class="popup-terbaca">✅ Terbaca</div>
+    <div id="popupTerbaca" class="popup-terbaca" role="status" aria-live="polite">
+      <div class="popup-bintang" aria-hidden="true"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></div>
+      <div id="popupTerbacaJudul" class="popup-terbaca-judul">✅ Terbaca</div>
+      <div id="popupTerbacaDetail" class="popup-terbaca-detail"></div>
+      <a id="popupWaOrangTua" class="popup-wa tersembunyi" href="#" target="_blank" rel="noopener">Kirim WA ke Orang Tua</a>
+    </div>
   </div>
   <div class="layar-kamera-kaki">
     <button id="btnStopScan" class="btn-batal-kamera" type="button">✕ Batal</button>
@@ -567,6 +578,19 @@
   </div>
 </div>
 
+<!-- Loading sesudah PIN: tampil seketika klik Masuk, hilang sesudah
+     server selesai dan Beranda tergambar (data menyusul, anti-freeze). -->
+<div id="loadingPinOverlay" class="loading-pin-overlay tersembunyi" role="status" aria-live="polite" aria-label="Menyiapkan CERDAS untuk Bu Guru, mohon tunggu sebentar">
+  <div class="loading-pin-kartu">
+    <div class="loading-pin-logo-wrap" aria-hidden="true">
+      <span class="loading-pin-cincin"></span>
+      <img class="loading-pin-logo" src="logo-tk.png" alt="">
+    </div>
+    <h3>Menyiapkan CERDAS untuk Bu Guru</h3>
+    <p>Mohon tunggu sebentar<span class="loading-pin-titik" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>
+  </div>
+</div>
+
 <div id="areaCetak" class="area-cetak"></div>
 
 <script>
@@ -581,14 +605,14 @@ function keluarSekarang(e){
       sessionStorage.removeItem('CERDAS_PREMIUM_HALAMAN');}catch(_){}
   document.querySelectorAll('video').forEach(function(v){
     try{if(v.srcObject)v.srcObject.getTracks().forEach(function(t){t.stop();});v.pause();}catch(_){}});
-  ['pembuka','aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten','kotakLonceng','layarSelfie','layarScan']
+  ['pembuka','aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten','kotakLonceng','layarSelfie','layarScan','loadingPinOverlay','suksesOverlay']
     .forEach(function(id){var el=document.getElementById(id);if(el)el.classList.add('tersembunyi');});
   document.body.classList.remove('kamera-terbuka');
   var pin=document.getElementById('pin');if(pin)pin.value='';
   var awal=document.getElementById('awal');if(awal){awal.classList.remove('tersembunyi','animasi-awal');void awal.offsetWidth;awal.classList.add('animasi-awal');}
 }
 </script>
-<script src="config.js?v=20261229-quotes-kalender-foto"></script>
-<script src="app.js?v=20261229-quotes-kalender-foto"></script>
+<script src="config.js?v=20261230-asisten-melayang-final"></script>
+<script src="app.js?v=20261230-asisten-melayang-final"></script>
 </body>
 </html>

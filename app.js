@@ -57,6 +57,31 @@ function pesan(id, teks, ok) {
   el.className = 'msg' + (teks ? ' tampil ' + (ok ? 'ok' : 'salah') : '');
 }
 
+
+/* ===== Skeleton loading berkilau (tampilan saja) =====
+   Bayangan kartu/daftar berkilau emas selama data asli dimuat dari
+   server. Hanya tampil bila wadahnya masih kosong: data yang sudah
+   tampil (cache Beranda / daftar lama) TIDAK diganti skeleton, jadi
+   anti-freeze tetap jalan dan layar tidak berkedip saat Segarkan. */
+function skeletonKartu(n) {
+  return Array.from({ length: n || 6 }, () =>
+    '<div class="kartu-stat skeleton-kartu" aria-hidden="true">' +
+    '<span class="skeleton-baris skeleton-angka"></span>' +
+    '<span class="skeleton-baris skeleton-label"></span></div>').join('');
+}
+function skeletonDaftar(n) {
+  return '<div class="skeleton-daftar" aria-hidden="true">' +
+    Array.from({ length: n || 5 }, () =>
+      '<div class="skeleton-baris-panjang"><span class="skeleton-bulat"></span>' +
+      '<span class="skeleton-teks"><span class="skeleton-baris skeleton-nama"></span>' +
+      '<span class="skeleton-baris skeleton-kecil"></span></span></div>').join('') + '</div>';
+}
+function tampilSkeleton(id, html) {
+  const el = $(id); if (!el) return;
+  if (!el.innerHTML.trim() || el.querySelector('.skeleton-daftar,.skeleton-kartu'))
+    el.innerHTML = html;
+}
+
 /* ===== Efek premium (tampilan saja, tidak menyentuh data/aturan) =====
    1) Ripple + membal + glow emas tombol utama & kartu portal.
    2) Transisi halaman meluncur halus + kartu masuk berurutan.
@@ -86,14 +111,18 @@ function transisiMasuk(el, arah) {
   void el.offsetWidth;
   el.classList.add(arah === 'mundur' ? 'transisi-mundur' : 'transisi-masuk');
   setTimeout(() => el.classList.remove('transisi-masuk', 'transisi-mundur'), 620);
-  const kartu = el.querySelectorAll(
-    ':scope .panel,:scope .card,:scope .kartu-stat,:scope .grid-portal button,:scope .pembuka-kartu');
+  /* Anti-freeze: hanya kartu yang terlihat, maks 12, SATU reflow untuk
+     semua (dulu void offsetWidth per kartu di seluruh aplikasi). */
+  const kartu = [...el.querySelectorAll(
+    ':scope .panel,:scope .card,:scope .kartu-stat,:scope .grid-portal button,:scope .pembuka-kartu')]
+    .filter(k => !k.classList.contains('tersembunyi') && k.offsetParent !== null).slice(0, 12);
   kartu.forEach((k, i) => {
-    if (k.classList.contains('tersembunyi')) return;
     k.style.setProperty('--urutan', Math.min(i, 8));
-    k.classList.remove('kartu-masuk'); void k.offsetWidth; k.classList.add('kartu-masuk');
-    setTimeout(() => k.classList.remove('kartu-masuk'), 900);
+    k.classList.remove('kartu-masuk');
   });
+  void el.offsetWidth;
+  kartu.forEach(k => k.classList.add('kartu-masuk'));
+  setTimeout(() => kartu.forEach(k => k.classList.remove('kartu-masuk')), 900);
 }
 
 let suksesTimer = null;
@@ -120,20 +149,48 @@ function tutupSukses() {
   ov.classList.add('tersembunyi'); ov.classList.remove('sukses-jalan');
 }
 
-function jamWib(d = new Date()) {
-  return new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit',
-    minute: '2-digit', second: '2-digit', hour12: false }).format(d).replace(/\./g, ':');
+/* Loading sesudah PIN: pop-up tampil seketika klik Masuk (sebelum
+   request ke server), animasinya transform/opacity saja jadi tetap
+   bergerak selama server memeriksa PIN, layar tidak freeze. Hilang
+   sesudah server selesai DAN Beranda tergambar; data dashboard baru
+   menyusul seperti anti-freeze. Minimal tampil 850ms supaya tidak
+   berkedip kalau server menjawab sangat cepat. */
+let loadingPinMulai = 0, loadingPinTimer = null;
+function tampilLoadingPin() {
+  const ov = $('loadingPinOverlay'); if (!ov) return;
+  clearTimeout(loadingPinTimer);
+  loadingPinMulai = Date.now();
+  ov.classList.remove('tersembunyi', 'menghilang');
 }
-function tanggalWib(d = new Date()) {
-  return new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'long',
-    day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+function sembunyiLoadingPin(segera) {
+  const ov = $('loadingPinOverlay'); if (!ov || ov.classList.contains('tersembunyi')) return;
+  clearTimeout(loadingPinTimer);
+  const sisa = segera ? 0 : Math.max(0, 850 - (Date.now() - loadingPinMulai));
+  loadingPinTimer = setTimeout(() => {
+    ov.classList.add('menghilang');
+    setTimeout(() => { ov.classList.add('tersembunyi'); ov.classList.remove('menghilang'); }, 300);
+  }, sisa);
 }
+
+const FMT_JAM = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit',
+  minute: '2-digit', second: '2-digit', hour12: false });
+const FMT_TANGGAL = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'long',
+  day: 'numeric', month: 'long', year: 'numeric' });
+const FMT_TAHUN = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric' });
+function jamWib(d = new Date()) { return FMT_JAM.format(d).replace(/\./g, ':'); }
+function tanggalWib(d = new Date()) { return FMT_TANGGAL.format(d); }
 function jamWibAngka() { return Number(jamWib().slice(0, 2)); }
+function modeWaktu(j) {
+  if (j >= 4 && j < 10) return 'pagi';
+  if (j >= 10 && j < 15) return 'siang';
+  if (j >= 15 && j < 18) return 'sore';
+  return 'malam';
+}
 function sapaanJam() {
-  const j = jamWibAngka();
-  if (j < 10) return '☀️ Selamat pagi, Bu Guru!';
-  if (j < 15) return '🌤️ Selamat siang, Bu Guru!';
-  if (j < 18) return '🌇 Selamat sore, Bu Guru!';
+  const m = modeWaktu(jamWibAngka());
+  if (m === 'pagi') return '☀️ Selamat pagi, Bu Guru!';
+  if (m === 'siang') return '🌤️ Selamat siang, Bu Guru!';
+  if (m === 'sore') return '🌇 Selamat sore, Bu Guru!';
   return '🌙 Selamat malam, Bu Guru!';
 }
 
@@ -163,7 +220,7 @@ function bunyikanSapaanUser(){
   if(!slug)return; /* user baru di luar roster: diam, jangan TTS jelek */
   sapaanSudahBunyi=true;
   const j=jamWibAngka();
-  const waktu=j<10?'pagi':j<15?'siang':j<18?'sore':'malam';
+  const waktu=modeWaktu(j);
   try{
     if(audioSapaan){audioSapaan.pause();audioSapaan.currentTime=0;}
     audioSapaan=new Audio('sapaan/'+slug+'-'+waktu+'.mp3?v=20261229-sapaan-sore-malam');
@@ -173,24 +230,73 @@ function bunyikanSapaanUser(){
 function hentikanSapaanUser(){
   try{if(audioSapaan){audioSapaan.pause();audioSapaan.currentTime=0;}}catch(e){}
 }
+/* Satu request liburList dipakai bersama kalender + sinkron APK.
+   Dulu dua request Apps Script jalan bareng sesudah login. */
+let liburJanji = null;
+function ambilLiburList() {
+  if (!liburJanji) liburJanji = api('liburList', {}).catch(e => { liburJanji = null; throw e; });
+  return liburJanji;
+}
 async function sinkronHariLiburApk(){
   try{
-    const rows=await api('liburList',{});
+    const rows=await ambilLiburList();
     const tanggal=(rows||[]).map(r=>r.tanggal).filter(Boolean).join(',');
     if(window.CerdasAndroid&&CerdasAndroid.simpanHariLibur)CerdasAndroid.simpanHariLibur(tanggal);
   }catch(e){/* backend lama: APK tetap pakai tanggal merah bawaan */}
 }
 
+
+/* Langit halaman awal suara AI: pagi matahari terbit, siang matahari
+   tinggi, sore matahari terbenam, malam bulan + bintang jatuh.
+   Otomatis mengikuti jam WIB, tanpa tombol. */
+let modeLangitAktif = '';
+function terapkanLangit() {
+  const awal = $('awal'); if (!awal) return;
+  const m = modeWaktu(jamWibAngka());
+  if (m === modeLangitAktif) return;
+  modeLangitAktif = m;
+  awal.classList.remove('langit-pagi','langit-siang','langit-sore','langit-malam');
+  awal.classList.add('langit-' + m);
+  const salam = { pagi:'☀️ Selamat pagi, Bu Guru', siang:'🌤️ Selamat siang, Bu Guru',
+    sore:'🌇 Selamat sore, Bu Guru', malam:'🌙 Selamat malam, Bu Guru' }[m];
+  if ($('splashSapaan')) $('splashSapaan').textContent = salam;
+  const wadah = awal.querySelector('.langit-bintang');
+  if (wadah && !wadah.children.length) {
+    for (let i = 0; i < 42; i++) {
+      const b = document.createElement('i');
+      const uk = 2 + Math.random() * 2.5;
+      b.style.cssText = 'left:' + (Math.random()*100) + '%;top:' + (Math.random()*62) +
+        '%;width:' + uk + 'px;height:' + uk + 'px;animation-delay:' + (Math.random()*2.4) + 's';
+      wadah.appendChild(b);
+    }
+  }
+  if (m === 'malam') setTimeout(bintangJatuh, 600);
+}
+function bintangJatuh() {
+  const awal = $('awal');
+  if (!awal || awal.classList.contains('tersembunyi') || document.hidden) return;
+  if (modeLangitAktif !== 'malam') return;
+  const langit = awal.querySelector('.langit'); if (!langit) return;
+  const s = document.createElement('span');
+  s.className = 'langit-jatuh';
+  s.style.left = (55 + Math.random() * 40) + '%';
+  s.style.top = (4 + Math.random() * 26) + '%';
+  langit.appendChild(s);
+  setTimeout(() => s.remove(), 1300);
+}
+setInterval(bintangJatuh, 2600);
+
 function perbaruiJam() {
+  if (document.hidden) return;
   const t = tanggalWib(), j = jamWib() + ' WIB';
   /* Tahun footer otomatis tahun berjalan (WIB); minimal 2027 atas
      permintaan Feby 29 Des 2026, sesudah itu berganti sendiri tiap tahun. */
-  const tahunWib = Number(new Intl.DateTimeFormat('en-CA',
-    { timeZone: 'Asia/Jakarta', year: 'numeric' }).format(new Date()));
+  const tahunWib = Number(FMT_TAHUN.format(new Date()));
   if ($('tahunFooter')) $('tahunFooter').textContent = String(Math.max(2027, tahunWib));
   ['splashTanggal','loginTanggal','sampingTanggal'].forEach(id => { if ($(id)) $(id).textContent = t; });
   ['splashJam','loginJam','sampingJam'].forEach(id => { if ($(id)) $(id).textContent = j; });
   document.querySelectorAll('[data-sapaan]').forEach(el => el.textContent = sapaanJam());
+  terapkanLangit();
 }
 setInterval(perbaruiJam, 1000); perbaruiJam();
 function hariIni() {
@@ -259,9 +365,11 @@ async function muatBootstrap() {
   } catch (e) { pesan('loginPesan', e.message, false); }
 }
 $('btnLogin').onclick = async () => {
+  if ($('btnLogin').disabled) return;
   const id = $('pilihanNama').value, pin = $('pin').value.trim();
   if (!id || !pin) return pesan('loginPesan', 'Pilih nama dan isi PIN dulu ya.', false);
-  $('btnLogin').disabled = true;
+  $('btnLogin').disabled = true; $('btnLogin').textContent = 'Memeriksa PIN…';
+  tampilLoadingPin();
   try {
     const hasil = await api('login', { id, pin }, false);
     sesi = { token: hasil.token, identitas: hasil.identitas, settings: hasil.settings };
@@ -272,8 +380,11 @@ $('btnLogin').onclick = async () => {
     $('pin').value = '';
     sentuhAktivitas();
     masukAplikasi(true);
-  } catch (e) { pesan('loginPesan', e.message, false); }
-  $('btnLogin').disabled = false;
+    /* Beranda sudah tergambar di belakang pop-up (data menyusul);
+       pop-up hilang sesudah paint berikutnya. */
+    requestAnimationFrame(() => requestAnimationFrame(() => sembunyiLoadingPin(false)));
+  } catch (e) { sembunyiLoadingPin(true); pesan('loginPesan', e.message, false); }
+  $('btnLogin').disabled = false; $('btnLogin').textContent = '🔐 Masuk';
 };
 $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLogin').click(); });
 
@@ -304,10 +415,16 @@ function masukAplikasi(dariLoginBaru) {
   }
   const tersimpan = sessionStorage.getItem('CERDAS_PREMIUM_HALAMAN') || 'beranda';
   bukaPortal(tersimpan, true);
-  if (dariLoginBaru) transisiMasuk($('aplikasi'), 'maju');
-  mulaiPengingat();
-  sinkronHariLiburApk();
-  if(dariLoginBaru)bunyikanSapaanUser();
+  if (dariLoginBaru) transisiMasuk($('halaman-' + halaman), 'maju');
+  /* Anti-freeze: pengingat, sinkron libur APK, dan suara sapaan
+     menyusul sesudah Beranda tergambar, tidak berebut detik login. */
+  const gen = generasiSesi;
+  setTimeout(() => {
+    if (!sesi || gen !== generasiSesi) return;
+    mulaiPengingat();
+    sinkronHariLiburApk();
+    if (dariLoginBaru) bunyikanSapaanUser();
+  }, 900);
 }
 function keluar() {
   // UI pindah ke halaman awal PALING DULU, sebelum bersih-bersih apa pun.
@@ -322,9 +439,11 @@ function keluar() {
     sessionStorage.removeItem(KUNCI_SESI);
     sessionStorage.removeItem(KUNCI_AKTIVITAS);
     sessionStorage.removeItem('CERDAS_PREMIUM_HALAMAN');
+    sessionStorage.removeItem('CERDAS_DASH_CACHE');
   } catch (e) {}
+  clearTimeout(loadingPinTimer);
   ['pembuka','aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten',
-   'kotakLonceng','layarSelfie','layarScan'].forEach(id => {
+   'kotakLonceng','layarSelfie','layarScan','loadingPinOverlay'].forEach(id => {
     const el = $(id); if (el) el.classList.add('tersembunyi');
   });
   document.body.classList.remove('kamera-terbuka');
@@ -384,6 +503,32 @@ function bukaPortal(nama, tanpaTransisi) {
 }
 document.querySelectorAll('#menuPortal button').forEach(b => b.onclick = () => bukaPortal(b.dataset.portal));
 document.querySelectorAll('[data-buka]').forEach(b => b.onclick = () => bukaPortal(b.dataset.buka));
+
+/* Kartu portal Beranda miring 3D mengikuti jari/mouse, kilau emas
+   mengikuti sentuhan; klik tetap masuk portal + Ripple Membal. */
+document.querySelectorAll('.grid-portal button').forEach(kartu => {
+  const miring = e => {
+    const r = kartu.getBoundingClientRect();
+    const px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    const py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+    kartu.style.setProperty('--mx', (px * 100) + '%');
+    kartu.style.setProperty('--my', (py * 100) + '%');
+    kartu.style.transform = 'rotateX(' + ((0.5 - py) * 14) + 'deg) rotateY(' +
+      ((px - 0.5) * 16) + 'deg) translateY(-5px) scale(1.03)';
+    kartu.style.boxShadow = '0 26px 44px rgba(6,63,58,.3)';
+    kartu.classList.add('miring');
+  };
+  const lurus = () => {
+    kartu.style.transform = ''; kartu.style.boxShadow = '';
+    kartu.classList.remove('miring');
+  };
+  kartu.addEventListener('pointermove', miring);
+  kartu.addEventListener('pointerdown', miring);
+  kartu.addEventListener('pointerleave', lurus);
+  kartu.addEventListener('pointerup', () => setTimeout(lurus, 180));
+  kartu.addEventListener('pointercancel', lurus);
+});
+
 $('btnSegarkan').onclick = () => bukaPortal(halaman);
 $('btnMenuPortal').onclick = () => bukaPortal('beranda');
 
@@ -436,24 +581,30 @@ function ketikQuotes() {
   clearInterval(quotesTimer);
   el.textContent = '';
   let i = 0;
-  quotesTimer = setInterval(() => {
-    el.textContent = q.t.slice(0, ++i);
-    if (i >= q.t.length) clearInterval(quotesTimer);
-  }, 28);
+  quotesTimer = setTimeout(function langkah() {
+    i = Math.min(q.t.length, i + 3);
+    el.textContent = q.t.slice(0, i);
+    if (i < q.t.length) quotesTimer = setTimeout(langkah, 42);
+  }, 650);
 }
 function berhentiQuotes() {
-  clearInterval(quotesTimer); quotesTimer = null;
-  liburKalenderCache = null; fotoGuruCache = null;
+  clearTimeout(quotesTimer); quotesTimer = null;
+  liburKalenderCache = null; liburJanji = null; fotoGuruCache = null;
+  dashboardJanji = null;
 }
 async function gambarKalenderBeranda() {
   const grid = $('kalenderGrid'); if (!grid) return;
   const gen = generasiSesi;
   let libur = {};
-  try {
-    if (!liburKalenderCache) liburKalenderCache = await api('liburList', {});
-    if (!sesi || gen !== generasiSesi) return;
-    (liburKalenderCache || []).forEach(h => { if (h.tanggal) libur[h.tanggal] = h; });
-  } catch (e) { libur = {}; }
+  if (liburKalenderCache) {
+    liburKalenderCache.forEach(h => { if (h.tanggal) libur[h.tanggal] = h; });
+  } else {
+    /* Kalender tampil seketika; tanda libur menyusul dari server. */
+    ambilLiburList().then(rows => {
+      liburKalenderCache = rows || [];
+      if (sesi && gen === generasiSesi && halaman === 'beranda') gambarKalenderBeranda();
+    }).catch(() => {});
+  }
   const iso = hariIni();
   const p = iso.split('-').map(Number);
   const tahun = p[0], bulan = p[1] - 1, hariIniTgl = p[2];
@@ -531,12 +682,33 @@ async function kartuGuruMembal(rows, libur) {
 }
 
 /* ===== Beranda / dashboard ===== */
+let dashboardJanji = null;
 async function muatDashboard() {
   tampilQuotesKalender();
   const gen = generasiSesi;
+  /* Data terakhir tampil seketika, data baru menyusul dari server. */
+  try {
+    const cache = JSON.parse(sessionStorage.getItem('CERDAS_DASH_CACHE') || 'null');
+    if (cache && cache.id === sesi.identitas.id) gambarDashboard(cache.d);
+    else if (!$('kartuStatistik').innerHTML) {
+      tampilSkeleton('kartuStatistik', skeletonKartu(6));
+      tampilSkeleton('ringkasanHariIni', skeletonDaftar(5));
+    }
+  } catch (e) {}
+  if (dashboardJanji) return dashboardJanji;
+  dashboardJanji = (async () => {
   try {
     const d = await api('dashboard', {});
     if (!sesi || gen !== generasiSesi) return; // sudah Keluar saat data dimuat
+    try { sessionStorage.setItem('CERDAS_DASH_CACHE',
+      JSON.stringify({ id: sesi.identitas.id, d })); } catch (e) {}
+    gambarDashboard(d);
+  } catch (e) { pesan('pesan', e.message, false); }
+  finally { dashboardJanji = null; }
+  })();
+  return dashboardJanji;
+}
+function gambarDashboard(d) {
     sesi.settings = d.settings || sesi.settings;
     const a = d.admin;
     if (a) {
@@ -559,7 +731,6 @@ async function muatDashboard() {
       $('ringkasanHariIni').innerHTML = '<p class="catatan">Selamat datang, ' +
         esc(sesi.identitas.nama) + '. Buka Portal Guru untuk absen, atau Portal Kelas untuk absensi anak.</p>';
     }
-  } catch (e) { pesan('pesan', e.message, false); }
 }
 function tabelGuruHariIni(rows, libur) {
   if (!rows.length) return '<p class="catatan">Belum ada data guru.</p>';
@@ -791,6 +962,7 @@ $('btnKirimAbsen').onclick = async () => {
 
 /* ===== Portal Guru: pengajuan, riwayat, PIN, foto resmi ===== */
 async function muatPengajuanSaya() {
+  tampilSkeleton('pengajuanSaya', skeletonDaftar(3));
   try {
     const d = await api('dashboard', {});
     const rows = (d.pengajuanSaya || []);
@@ -815,6 +987,7 @@ $('formPengajuan').onsubmit = async e => {
 };
 async function muatRiwayat() {
   const bulan = $('riwayatBulan').value || bulanIni();
+  tampilSkeleton('riwayatGuru', skeletonDaftar(6));
   try {
     const r = await api('guru.riwayat', { bulan });
     const rows = r.rows || [];
@@ -889,6 +1062,7 @@ $('fileFotoResmi').onchange = e => bacaFotoResmi(e.target.files[0], 'fotoResmiPe
 
 /* ===== Portal Kelas ===== */
 async function muatKelas() {
+  if (!kelasData) tampilSkeleton('daftarAnak', skeletonDaftar(6));
   try {
     kelasData = await api('kelas.data', {});
     gambarPilihKelas();
@@ -936,6 +1110,7 @@ function gambarKelas() {
     '<div class="anak-aksi">' +
     ['Hadir','Izin','Sakit','Alfa'].map(s =>
       '<button type="button" data-manual="' + esc(m.id) + '" data-status="' + s + '">' + s + '</button>').join('') +
+    tombolWaAnak(m) +
     '</div></div>').join('')
     : '<p class="catatan">Belum ada anak aktif di kelas ini.</p>';
   document.querySelectorAll('[data-manual]').forEach(b => b.onclick = () =>
@@ -961,6 +1136,44 @@ const IKON_WA = '<svg class="ikon-wa" viewBox="0 0 32 32" aria-hidden="true" foc
 function labelWa(nama) {
   return IKON_WA + '<span>Kirim WA ke Orang Tua ' + esc(nama) + '</span>';
 }
+/* Tautan WA anak yang sudah tercatat disimpan di sesi ini, supaya
+   tombol WA berjejer di daftar kelas: pas anak lagi penuh guru pindai
+   semua dulu satset, kirim WA-nya belakangan sesudah anak di kelas. */
+function petaWaAnak() {
+  try {
+    const d = JSON.parse(sessionStorage.getItem('CERDAS_WA_ANAK') || 'null');
+    if (d && d.tanggal === hariIni()) return d.peta || {};
+  } catch (e) {}
+  return {};
+}
+function simpanWaAnak(id, mode, href) {
+  if (!id || !href) return;
+  const peta = petaWaAnak(); peta[id + '_' + mode] = href;
+  try { sessionStorage.setItem('CERDAS_WA_ANAK',
+    JSON.stringify({ tanggal: hariIni(), peta })); } catch (e) {}
+}
+function hrefWaAnak(hasil, mode) {
+  const wa = normalWa(hasil.waWali); if (!wa) return '';
+  const jam = mode === 'pulang' ? hasil.jamPulang : hasil.jamDatang;
+  const jamWa = String(jam || '').slice(0, 5);
+  const teks = mode === 'pulang'
+    ? 'Assalamu’alaikum Bapak/Ibu ' + (hasil.wali || '') + ', Ananda ' + hasil.nama +
+      ' (' + hasil.kelas + ') sudah pulang dari TK BKOW Purwaasih pukul ' + jamWa +
+      (hasil.penjemput ? ', dijemput oleh ' + hasil.penjemput : '') + '. Terima kasih.'
+    : 'Assalamu’alaikum Bapak/Ibu ' + (hasil.wali || '') + ', Ananda ' + hasil.nama +
+      ' (' + hasil.kelas + ') sudah tiba di TK BKOW Purwaasih pukul ' + jamWa + '. Terima kasih.';
+  return 'https://wa.me/' + wa + '?text=' + encodeURIComponent(teks);
+}
+function tombolWaAnak(m) {
+  const peta = petaWaAnak();
+  const mode = m.jamPulang ? 'pulang' : (m.jamDatang ? 'datang' : '');
+  let href = mode ? (peta[m.id + '_' + mode] || '') : '';
+  if (!href && mode && m.waWali) href = hrefWaAnak(m, mode);
+  if (!href) return '';
+  return '<a class="btn-wa-anak" href="' + esc(href) + '" target="_blank" rel="noopener" ' +
+    'aria-label="Kirim WA ke orang tua ' + esc(m.nama) + '">' + IKON_WA +
+    '<span>WA Orang Tua</span></a>';
+}
 function tampilHasilAnak(hasil, mode) {
   // Pop-up nama + tombol WA tampil dulu; gambar ulang daftar anak yang
   // berat menyusul di frame berikutnya supaya tidak menahan pop-up.
@@ -978,31 +1191,45 @@ function tampilHasilAnak(hasil, mode) {
   pesan('kelasPesan', hasil.nama + ' (' + hasil.kelas + ') tercatat ' +
     (mode === 'pulang' ? 'pulang' : 'datang') + (jam ? ' pukul ' + jam : '') +
     (hasil.penjemput ? ', dijemput ' + hasil.penjemput : '') + '.', true);
-  const wa = normalWa(hasil.waWali);
+  const hrefWa = hrefWaAnak(hasil, mode);
   const btn = $('btnWaOrangTua');
-  if (wa) {
-    const jamWa = String(jam || '').slice(0, 5);
-    const teks = mode === 'pulang'
-      ? 'Assalamu’alaikum Bapak/Ibu ' + (hasil.wali || '') + ', Ananda ' + hasil.nama +
-        ' (' + hasil.kelas + ') sudah pulang dari TK BKOW Purwaasih pukul ' + jamWa +
-        (hasil.penjemput ? ', dijemput oleh ' + hasil.penjemput : '') + '. Terima kasih.'
-      : 'Assalamu’alaikum Bapak/Ibu ' + (hasil.wali || '') + ', Ananda ' + hasil.nama +
-        ' (' + hasil.kelas + ') sudah tiba di TK BKOW Purwaasih pukul ' + jamWa + '. Terima kasih.';
-    btn.href = 'https://wa.me/' + wa + '?text=' + encodeURIComponent(teks);
+  if (hrefWa) {
+    btn.href = hrefWa;
     btn.innerHTML = labelWa(hasil.nama);
     btn.classList.remove('tersembunyi');
-    btn.scrollIntoView({behavior:'smooth', block:'nearest'});
+    const barisAnak = ((kelasData && kelasData.murid) || [])
+      .find(m => m.nama === hasil.nama && m.kelas === hasil.kelas);
+    simpanWaAnak(barisAnak && barisAnak.id, mode, hrefWa);
   } else btn.classList.add('tersembunyi');
+  /* Pop-up membal di atas kamera live: nama anak + kelas/jam +
+     tombol WA orang tua. Getar + bip sudah bunyi berbarengan saat
+     QR terbaca (bipTerbaca), pop-up ini konfirmasi tercatatnya. */
+  popupAnak(mode === 'pulang' ? '👋 Sampai jumpa, ' + hasil.nama + '!'
+      : '🎒 Selamat datang, ' + hasil.nama + '!', true,
+    hasil.kelas + (jam ? ' · ' + String(jam).slice(0, 5) + ' WIB' : '') +
+      (hasil.penjemput ? ' · dijemput ' + hasil.penjemput : ''),
+    hrefWa, hasil.nama);
   requestAnimationFrame(() => { gambarPilihKelas(); gambarKelas(); });
 }
-function popupAnak(teks, sukses) {
+function popupAnak(teks, sukses, detail, hrefWa, namaAnak) {
   const pop = $('popupTerbaca');
-  pop.textContent = teks;
+  $('popupTerbacaJudul').textContent = teks;
+  $('popupTerbacaDetail').textContent = detail || '';
+  const btnWa = $('popupWaOrangTua');
+  if (hrefWa) {
+    btnWa.href = hrefWa;
+    btnWa.innerHTML = labelWa(namaAnak || '');
+    btnWa.classList.remove('tersembunyi');
+  } else btnWa.classList.add('tersembunyi');
   pop.classList.toggle('gagal', !sukses);
-  pop.classList.add('tampil');
+  pop.classList.remove('tampil', 'membal');
+  void pop.offsetWidth; // satu reflow: animasi membal mulai dari awal
+  pop.classList.add('tampil', 'membal');
   clearTimeout(popupAnak._t);
-  popupAnak._t = setTimeout(() => pop.classList.remove('tampil'), sukses ? 3200 : 4500);
+  popupAnak._t = setTimeout(() => pop.classList.remove('tampil', 'membal'),
+    sukses ? 3600 : 4500);
 }
+$('popupWaOrangTua').addEventListener('click', () => berhentiScan());
 function anakDariKode(kode) {
   // Nama pemilik barcode dicari dari data murid yang sudah termuat dari
   // server saat Portal Kelas dibuka, jadi pop-up bisa tampil seketika
@@ -1018,16 +1245,15 @@ async function kirimKode(kode) {
   const mode = kelasMode;
   const anak = anakDariKode(kode);
   if (anak && anak.kelas === kelasPilihan) {
-    popupAnak(mode === 'pulang' ? '👋 Sampai jumpa, ' + anak.nama
-      : '🎒 Selamat datang, ' + anak.nama, true);
+    popupAnak(mode === 'pulang' ? '👋 Sampai jumpa, ' + anak.nama + '!'
+      : '🎒 Selamat datang, ' + anak.nama + '!', true,
+      anak.kelas + ' · mencatat…');
   } else if (!anak) {
-    popupAnak('⏳ Memproses kartu…', true);
+    popupAnak('⏳ Memproses kartu…', true, 'Mencatat kehadiran anak…');
   }
   try {
     const hasil = await api('kelas.scan', { kode, mode,
       penjemput: $('penjemputInput').value.trim(), kelasDipilih: kelasPilihan });
-    popupAnak(mode === 'pulang' ? '👋 Sampai jumpa, ' + hasil.nama
-      : '🎒 Selamat datang, ' + hasil.nama, true);
     tampilHasilAnak(hasil, mode);
     tampilSukses(mode === 'pulang' ? 'Sampai Jumpa, ' + hasil.nama + '!'
         : 'Selamat Datang, ' + hasil.nama + '!',
@@ -1048,8 +1274,6 @@ async function catatManual(idMurid, status) {
     gambarPilihKelas(); gambarKelas();
     pesan('kelasPesan', hasil.nama + ' tercatat ' + status + '.', true);
     if (status === 'Hadir') {
-      popupAnak(kelasMode === 'pulang' ? '👋 Sampai jumpa, ' + hasil.nama
-        : '🎒 Selamat datang, ' + hasil.nama, true);
       tampilHasilAnak(hasil, kelasMode);
       tampilSukses(kelasMode === 'pulang' ? 'Sampai Jumpa, ' + hasil.nama + '!'
           : 'Selamat Datang, ' + hasil.nama + '!',
@@ -1186,7 +1410,7 @@ $('btnScanKamera').onclick = async () => {
             // Pop-up nama anak tampil di atas kamera dulu, baru balik
             // ke Portal Kelas tempat tombol WA orang tua menunggu.
             kirimKode(kode.data);
-            setTimeout(berhentiScan, 1600);
+            setTimeout(berhentiScan, 2400);
           }
         }
         };
@@ -1276,6 +1500,10 @@ function ttdHtml(tanggalIso, nama, nip, spesimen) {
 }
 async function muatArsip() {
   const gen = generasiSesi;
+  if (!arsipRows.length) {
+    tampilSkeleton('arsipMasukList', skeletonDaftar(4));
+    tampilSkeleton('arsipKeluarList', skeletonDaftar(4));
+  }
   try {
     const rows = await api('arsip.list', {});
     if (!sesi || gen !== generasiSesi) return;
@@ -1524,6 +1752,8 @@ $('btnDashMurid').onclick = () => setModeDashAdmin('murid');
 async function muatDashAdmin() {
   if (modeDashAdmin === 'murid') return muatDashMurid();
   const gen = generasiSesi;
+  tampilSkeleton('dashStatistik', skeletonKartu(8));
+  tampilSkeleton('dashDaftar', skeletonDaftar(7));
   try {
     const a = await api('admin.dashboard', { tanggal: $('dashTanggal').value || hariIni() });
     if (!sesi || gen !== generasiSesi) return;
@@ -1540,6 +1770,8 @@ async function muatDashAdmin() {
 }
 async function muatDashMurid() {
   const gen = generasiSesi;
+  tampilSkeleton('dashMuridStatistik', skeletonKartu(6));
+  tampilSkeleton('dashMuridBelum', skeletonDaftar(5));
   try {
     const a = await api('admin.dashboardMurid', { tanggal: $('dashTanggal').value || hariIni() });
     if (!sesi || gen !== generasiSesi) return;
@@ -1571,6 +1803,7 @@ async function muatDashMurid() {
 }
 $('btnDash').onclick = muatDashAdmin;
 async function muatPengajuanAdmin() {
+  tampilSkeleton('adminPengajuanList', skeletonDaftar(4));
   try {
     const rows = await api('admin.pengajuanList', {});
     $('adminPengajuanList').innerHTML = rows.length
@@ -1625,6 +1858,7 @@ $('btnCatatSimpan').onclick = async () => {
   } catch (e) { pesan('adminPesan', e.message, false); }
 };
 async function muatMuridAdmin() {
+  tampilSkeleton('muridList', skeletonDaftar(6));
   try {
     muridRows = await api('admin.muridList', {});
     $('muridList').innerHTML = muridRows.length
@@ -1691,6 +1925,7 @@ document.querySelectorAll('[data-cetak-kartu]').forEach(b =>
   b.onclick = () => cetakKartu(b.dataset.cetakKartu));
 $('btnCetakKartuSemua').onclick = () => cetakKartu('');
 async function muatGuruAdmin() {
+  tampilSkeleton('guruList', skeletonDaftar(6));
   try {
     guruRows = await api('admin.guruList', {});
     $('guruList').innerHTML = guruRows.length

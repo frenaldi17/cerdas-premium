@@ -395,3 +395,210 @@ button.panduan-kartu,.panduan-kembali,.btn-jepret,.btn-batal-kamera{position:rel
 .guru-membal-isi b{color:#123b3a}
 .guru-membal-isi .catatan{display:block}
 .guru-membal-jam{margin-top:3px;font-size:13px;color:#55706d}
+
+/* ===== Loading sesudah PIN =====
+   Hanya transform/opacity (GPU) supaya animasi tetap jalan dan layar
+   tidak freeze selama server memeriksa PIN. */
+.loading-pin-overlay{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:rgba(4,38,34,.52);opacity:1;transition:opacity .28s ease}
+.loading-pin-overlay.tersembunyi{display:none}
+.loading-pin-overlay.menghilang{opacity:0;pointer-events:none}
+.loading-pin-kartu{background:#fffdf4;border:1px solid #e8d9a8;border-radius:28px;
+  padding:30px 34px 26px;text-align:center;max-width:min(92vw,380px);
+  box-shadow:0 24px 60px rgba(4,38,34,.35);animation:loadingPinMasuk .45s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes loadingPinMasuk{0%{opacity:0;transform:scale(.86) translateY(20px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+.loading-pin-logo-wrap{position:relative;width:132px;height:132px;margin:0 auto 16px;display:grid;place-items:center}
+.loading-pin-cincin{position:absolute;inset:0;border-radius:50%;
+  border:6px solid rgba(217,180,91,.25);border-top-color:#d9a441;border-right-color:#0b6e63;
+  animation:loadingPinPutar 1s linear infinite;will-change:transform}
+@keyframes loadingPinPutar{to{transform:rotate(360deg)}}
+.loading-pin-logo{width:92px;height:92px;object-fit:contain;border-radius:50%;
+  animation:loadingPinDenyut 1.15s ease-in-out infinite;will-change:transform}
+@keyframes loadingPinDenyut{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+.loading-pin-kartu h3{margin:0 0 8px;color:#0b4f4a;font-size:23px;line-height:1.3}
+.loading-pin-kartu p{margin:0;color:#61706c;font-size:16px}
+.loading-pin-titik i{font-style:normal;animation:loadingPinTitik 1.2s infinite;opacity:.25}
+.loading-pin-titik i:nth-child(2){animation-delay:.2s}
+.loading-pin-titik i:nth-child(3){animation-delay:.4s}
+@keyframes loadingPinTitik{0%,60%,100%{opacity:.25}30%{opacity:1}}
+@media print{.loading-pin-overlay{display:none!important}}
+
+/* ===== Skeleton loading berkilau emas =====
+   Bayangan kartu/daftar selama data asli dimuat. Animasinya hanya
+   background-position pada elemen kecil, ringan di HP guru. */
+.skeleton-kartu{display:flex;flex-direction:column;gap:10px;justify-content:center}
+.skeleton-baris{display:block;border-radius:999px;
+  background:linear-gradient(100deg,#e9dfc4 40%,#f7ecc8 50%,#e9dfc4 60%);
+  background-size:200% 100%;animation:skeletonKilau 1.2s linear infinite}
+.skeleton-angka{width:45%;height:26px}
+.skeleton-label{width:75%;height:13px}
+.skeleton-daftar{display:flex;flex-direction:column;gap:14px;padding:6px 0}
+.skeleton-baris-panjang{display:flex;gap:12px;align-items:center}
+.skeleton-bulat{flex:0 0 auto;width:42px;height:42px;border-radius:50%;
+  background:linear-gradient(100deg,#e9dfc4 40%,#f7ecc8 50%,#e9dfc4 60%);
+  background-size:200% 100%;animation:skeletonKilau 1.2s linear infinite}
+.skeleton-teks{flex:1;display:flex;flex-direction:column;gap:8px}
+.skeleton-nama{width:55%;height:15px}
+.skeleton-kecil{width:35%;height:11px}
+@keyframes skeletonKilau{from{background-position:180% 0}to{background-position:-20% 0}}
+
+/* ===== Pop-up QR anak membal di atas kamera live =====
+   Muncul membal ceria berbarengan getar + bip kasir saat QR terbaca,
+   bintang emas beterbangan, tombol WA orang tua di dalam pop-up. */
+.layar-kamera .popup-terbaca{top:16%;z-index:3;border-radius:26px;
+  padding:20px 26px 18px;min-width:min(84vw,340px);
+  background:linear-gradient(160deg,#0b6e63,#062e2b);
+  border:3px solid #d9b45b;box-shadow:0 18px 44px rgba(0,0,0,.45)}
+.layar-kamera .popup-terbaca.gagal{background:linear-gradient(160deg,#c0392b,#7c1d14)}
+.popup-terbaca-judul{font-size:24px;font-weight:900;line-height:1.25}
+.popup-terbaca-detail{font-size:15px;font-weight:700;opacity:.92;margin-top:4px}
+.popup-terbaca-detail:empty{display:none}
+.popup-bintang{position:relative;height:0}
+.popup-bintang i{position:absolute;top:-34px;color:#f2b705;font-style:normal;
+  font-size:20px;opacity:0;text-shadow:0 0 10px rgba(242,183,5,.8)}
+.popup-bintang i:nth-child(1){left:6%}
+.popup-bintang i:nth-child(2){left:26%}
+.popup-bintang i:nth-child(3){left:48%}
+.popup-bintang i:nth-child(4){left:70%}
+.popup-bintang i:nth-child(5){left:88%}
+.popup-terbaca.membal .popup-bintang i{animation:bintangQr .9s ease-out both}
+.popup-terbaca.membal .popup-bintang i:nth-child(2){animation-delay:.07s}
+.popup-terbaca.membal .popup-bintang i:nth-child(3){animation-delay:.14s}
+.popup-terbaca.membal .popup-bintang i:nth-child(4){animation-delay:.21s}
+.popup-terbaca.membal .popup-bintang i:nth-child(5){animation-delay:.28s}
+.popup-terbaca.gagal .popup-bintang{display:none}
+@keyframes bintangQr{0%{opacity:0;transform:translateY(14px) scale(.4) rotate(0)}
+  35%{opacity:1}100%{opacity:0;transform:translateY(-26px) scale(1.25) rotate(50deg)}}
+.popup-terbaca.membal{animation:popupQrMembal .72s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes popupQrMembal{
+  0%{opacity:0;transform:translateX(-50%) translateY(46px) scale(.55)}
+  55%{opacity:1;transform:translateX(-50%) translateY(-12px) scale(1.07)}
+  75%{transform:translateX(-50%) translateY(5px) scale(.98)}
+  100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+.popup-wa{pointer-events:auto;margin-top:14px;background:#25d366;color:#fff;
+  border:2px solid #1da851;border-radius:999px;padding:12px 20px;font-size:16px;
+  font-weight:900;display:inline-flex;align-items:center;gap:9px;justify-content:center;
+  text-decoration:none;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.popup-wa .ikon-wa{width:22px;height:22px}
+.popup-wa.tersembunyi{display:none}
+.popup-wa:active{transform:scale(.96)}
+
+/* Tombol WA berjejer di daftar kelas (kirim belakangan) */
+.btn-wa-anak{display:inline-flex;align-items:center;gap:7px;background:#25d366;
+  color:#fff;border:2px solid #1da851;border-radius:999px;padding:7px 14px;
+  font-weight:900;font-size:13px;text-decoration:none}
+.btn-wa-anak .ikon-wa{width:17px;height:17px}
+.btn-wa-anak:active{transform:scale(.96)}
+@media (max-width:640px){
+  .layar-kamera .popup-terbaca{top:12%;padding:16px 18px 14px}
+  .popup-terbaca-judul{font-size:20px}
+  .popup-wa{font-size:15px;padding:11px 16px}
+}
+
+
+/* ===== Langit otomatis pagi/siang/sore/malam halaman awal suara AI.
+   Mengikuti jam WIB, tanpa tombol. Mode gelap aplikasi TIDAK dipasang. ===== */
+#awal{transition:background 1.2s ease}
+#awal.langit-pagi{background:linear-gradient(180deg,#9fd9e8 0%,#fff3cf 55%,#ffe3a3 100%)}
+#awal.langit-siang{background:linear-gradient(180deg,#63b8d6 0%,#bfeaf2 48%,#fff6d8 100%)}
+#awal.langit-sore{background:linear-gradient(180deg,#315f7d 0%,#d97757 52%,#ffd29b 100%)}
+#awal.langit-malam{background:linear-gradient(180deg,#02181d 0%,#06323b 55%,#0b4a52 100%)}
+#awal>.splash-logo,#awal>.maskot,#awal>.splash-cerdas,#awal>.splash-sekolah,
+#awal>.splash-kepanjangan,#awal>.splash-sapaan,#awal>.splash-tanggal,
+#awal>.splash-jam,#awal>.splash-footer{position:relative;z-index:2}
+#awal>.btn-dengarkan,#awal>.btn-lanjut{z-index:3}
+.langit{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.langit-bintang i{position:absolute;background:#fff;border-radius:50%;opacity:0;transition:opacity 1s;animation:langitKelip 2.4s ease-in-out infinite}
+#awal.langit-malam .langit-bintang i{opacity:.9}
+#awal.langit-sore .langit-bintang i{opacity:.38}
+@keyframes langitKelip{0%,100%{transform:scale(.7)}50%{transform:scale(1.35)}}
+.langit-jatuh{position:absolute;width:130px;height:3px;border-radius:99px;z-index:1;
+  background:linear-gradient(90deg,#fff,#ffd76a,transparent);transform:rotate(-32deg);
+  filter:drop-shadow(0 0 8px #ffd76a);animation:langitJatuh 1.15s ease-out forwards}
+@keyframes langitJatuh{0%{transform:translate(0,0) rotate(-32deg);opacity:0}
+  12%{opacity:1}100%{transform:translate(-340px,210px) rotate(-32deg);opacity:0}}
+.langit-bulan{position:absolute;top:6%;right:8%;width:70px;height:70px;border-radius:50%;
+  background:#fff7cf;box-shadow:0 0 45px #ffe98a;opacity:0;transform:translateY(-25px);transition:all 1.2s}
+.langit-bulan:after{content:"";position:absolute;left:19px;top:6px;width:58px;height:58px;border-radius:50%;background:#06323b}
+#awal.langit-malam .langit-bulan{opacity:1;transform:none}
+#awal.langit-sore .langit-bulan{opacity:.5;transform:translateY(-8px)}
+.langit-matahari{position:absolute;left:50%;bottom:-60px;transform:translateX(-50%);
+  width:320px;height:320px;opacity:0;transition:all 1.6s cubic-bezier(.2,.8,.2,1)}
+#awal.langit-pagi .langit-matahari{opacity:1;left:30%;bottom:16%}
+#awal.langit-siang .langit-matahari{opacity:1;left:76%;bottom:52%;width:270px;height:270px}
+#awal.langit-sore .langit-matahari{opacity:1;left:78%;bottom:8%;width:310px;height:310px}
+.langit-sinar{position:absolute;inset:0;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgba(255,183,47,.5) 0 8deg,transparent 8deg 22deg);
+  -webkit-mask:radial-gradient(circle,transparent 0 86px,#000 87px);
+  mask:radial-gradient(circle,transparent 0 86px,#000 87px);animation:langitPutar 28s linear infinite}
+@keyframes langitPutar{to{transform:rotate(360deg)}}
+.langit-surya{position:absolute;left:50%;top:50%;width:140px;height:140px;transform:translate(-50%,-50%);
+  border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8c9,#ffd34d 55%,#ff9d2e);
+  box-shadow:0 0 70px #ffcf5c;animation:langitDenyut 2.6s ease-in-out infinite}
+#awal.langit-sore .langit-surya{background:radial-gradient(circle at 35% 30%,#ffe6a8,#ff9d4d 55%,#e85d3f);box-shadow:0 0 80px #ff9d4d}
+@keyframes langitDenyut{50%{transform:translate(-50%,-50%) scale(1.06)}}
+.langit-awan{position:absolute;width:150px;height:42px;border-radius:99px;
+  background:rgba(255,255,255,.82);animation:langitAwan linear infinite}
+.langit-awan:before,.langit-awan:after{content:"";position:absolute;border-radius:50%;background:inherit}
+.langit-awan:before{width:70px;height:70px;left:22px;top:-34px}
+.langit-awan:after{width:52px;height:52px;right:20px;top:-24px}
+.langit-awan.awan-a{top:9%;animation-duration:46s}
+.langit-awan.awan-b{top:20%;animation-duration:64s;animation-delay:-28s;transform:scale(.75)}
+.langit-awan.awan-c{top:4%;animation-duration:80s;animation-delay:-52s;transform:scale(.6)}
+#awal.langit-malam .langit-awan{background:rgba(255,255,255,.14)}
+#awal.langit-sore .langit-awan{background:rgba(255,214,178,.7)}
+#awal.langit-siang .langit-awan{background:rgba(255,255,255,.92)}
+@keyframes langitAwan{from{margin-left:-240px}to{margin-left:110vw}}
+.langit-bukit{position:absolute;left:-10%;right:-10%;bottom:-95px;height:175px;
+  border-radius:50% 50% 0 0;background:#0a5a5e;opacity:.92;transition:background 1s}
+.langit-bukit.bukit-b{bottom:-130px;background:#073f45;left:25%}
+#awal.langit-pagi .langit-bukit,#awal.langit-siang .langit-bukit{background:#15917b}
+#awal.langit-pagi .langit-bukit.bukit-b,#awal.langit-siang .langit-bukit.bukit-b{background:#0d7468}
+#awal.langit-sore .langit-bukit{background:#175f63}
+#awal.langit-sore .langit-bukit.bukit-b{background:#0d444b}
+.splash-sapaan{display:inline-block;margin-top:14px;background:rgba(255,243,205,.92);
+  border:1px solid #f0d48a;color:#8a5d00;border-radius:999px;padding:8px 20px;
+  font-weight:800;font-size:clamp(16px,3.6vw,21px);box-shadow:0 6px 18px rgba(11,79,74,.18)}
+#awal.langit-sore .splash-sekolah,#awal.langit-malam .splash-sekolah,
+#awal.langit-sore .splash-jam,#awal.langit-malam .splash-jam{color:#fff8ec;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+#awal.langit-sore .splash-cerdas,#awal.langit-malam .splash-cerdas{color:#8ff0dc;text-shadow:0 2px 16px rgba(0,0,0,.4)}
+#awal.langit-sore .splash-kepanjangan,#awal.langit-malam .splash-kepanjangan{color:#ffd76e}
+#awal.langit-sore .splash-tanggal,#awal.langit-malam .splash-tanggal,
+#awal.langit-sore .splash-footer,#awal.langit-malam .splash-footer{color:#e6f2ee}
+#awal.animasi-awal .splash-sapaan{animation:splashTurun .9s .6s ease both}
+
+/* ===== Kartu portal miring 3D mengikuti jari, kilau emas ===== */
+.grid-portal{perspective:1100px}
+.grid-portal button{transform-style:preserve-3d;will-change:transform;
+  transition:transform .18s ease,box-shadow .18s ease}
+.grid-portal button::before{content:"";position:absolute;inset:0;border-radius:inherit;
+  background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(255,215,110,.45),transparent 45%);
+  opacity:0;transition:opacity .2s;pointer-events:none}
+.grid-portal button.miring::before{opacity:1}
+.grid-portal button strong{transform:translateZ(30px)}
+.grid-portal button span{transform:translateZ(22px)}
+
+/* ===== Tombol Asisten melayang: foto teteh lama, cincin emas berdenyut =====
+   Hanya tampilan. Klik tetap membuka panel Asisten CERDAS seperti biasa.
+   Denyut memakai box-shadow + transform (GPU), ringan, tidak membebani login. */
+#btnAsisten{
+  border:2px solid rgba(240,205,114,.95);
+  animation:asistenMelayang 2.8s ease-in-out infinite;
+  will-change:transform,box-shadow;
+}
+#btnAsisten img{
+  width:46px;height:46px;border-radius:50%;object-fit:cover;flex:0 0 auto;
+  border:2px solid #f0cd72;
+  box-shadow:0 0 0 3px rgba(240,205,114,.45),0 6px 16px rgba(20,60,55,.35);
+}
+#btnAsisten[aria-expanded="true"]{animation-play-state:paused}
+@keyframes asistenMelayang{
+  0%,100%{transform:translateY(0);
+    box-shadow:0 12px 28px rgba(20,60,55,.25),0 0 0 0 rgba(240,205,114,.65),0 0 0 0 rgba(240,205,114,.35)}
+  50%{transform:translateY(-6px);
+    box-shadow:0 18px 34px rgba(20,60,55,.30),0 0 0 10px rgba(240,205,114,0),0 0 0 20px rgba(240,205,114,0)}
+}
+@media (max-width:640px){
+  #btnAsisten{padding:7px 10px}
+  #btnAsisten img{width:48px;height:48px}
+}
