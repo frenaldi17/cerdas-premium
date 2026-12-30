@@ -919,3 +919,49 @@ button.panduan-kartu,.panduan-kembali,.btn-jepret,.btn-batal-kamera{position:rel
   .brand-text h1{font-size:38px}
   .logo-kilau-wrap{padding:2px;border-radius:13px}
 }
+
+/* ===== V3: kamera live anti patah-patah (30 Des 2026 malam) =====
+   Biang kerok V2 di HP Feby: bingkai QR menganimasikan box-shadow
+   raksasa 0 0 0 9999px + glow 14->34px dan border-color tiap frame
+   di atas video live (repaint layar penuh), garis pindai menganimasi
+   top + filter drop-shadow, bingkai selfie conic-gradient berputar
+   + mask + drop-shadow. Semua itu memaksa HP menggambar ulang layar
+   penuh 60x/detik sambil kamera + jsQR jalan, jadi patah-patah.
+   V3: animasi kamera HANYA transform/opacity (kerja GPU, tanpa
+   repaint), shadow statis kecil, tanpa filter/blur di atas video,
+   dan semua animasi latar di belakang kamera di-pause selama
+   kamera terbuka. Tampilan emasnya tetap, geraknya tetap. */
+
+/* Pause animasi latar (aurora, ombak, logo kilau, Asisten kedip,
+   lonceng, buah melayang, neon, dll) selama kamera terbuka. */
+body.kamera-terbuka>*:not(.layar-kamera),
+body.kamera-terbuka>*:not(.layar-kamera) *{animation-play-state:paused!important}
+
+/* --- QR anak: bingkai emas denyut transform saja --- */
+.scan-bingkai-wrap::after{content:"";position:absolute;inset:0;z-index:0;
+  pointer-events:none;
+  background:radial-gradient(circle at 50% 50%,transparent 0 36vmin,rgba(0,0,0,.30) 37vmin)}
+.bingkai-pindai{z-index:1;will-change:transform;
+  box-shadow:0 0 0 2px rgba(255,227,138,.35),0 0 18px rgba(242,183,5,.55);
+  animation:qrBingkaiDenyut 1.7s ease-in-out infinite}
+.bingkai-pindai::after{content:"";position:absolute;inset:-12px;border-radius:32px;
+  border:2px solid rgba(255,227,138,.85);pointer-events:none;
+  will-change:opacity;animation:qrCincinDenyut 1.7s ease-in-out infinite}
+@keyframes qrBingkaiDenyut{
+  0%,100%{transform:translate(-50%,-50%) scale(1)}
+  50%{transform:translate(-50%,-50%) scale(1.02)}}
+@keyframes qrCincinDenyut{0%,100%{opacity:.25}50%{opacity:.9}}
+.garis-pindai{top:7%;filter:none;will-change:transform;
+  box-shadow:0 0 10px rgba(242,183,5,.9);
+  animation:garisPindaiJalan 1.9s ease-in-out infinite alternate}
+@keyframes garisPindaiJalan{from{transform:translateY(0)}to{transform:translateY(min(59.8vw,282px))}}
+
+/* --- Selfie: bingkai emas statis + denyut opacity, tanpa conic/mask/filter --- */
+.selfie-bingkai-emas{border:4px solid rgba(217,180,91,.9);
+  box-shadow:0 0 18px rgba(242,183,5,.45),inset 0 0 18px rgba(242,183,5,.18)}
+.selfie-bingkai-emas::before{padding:0;background:none;-webkit-mask:none;mask:none;
+  filter:none;animation:none;border-radius:inherit;
+  border:2px solid rgba(255,227,138,.9);inset:-9px;
+  will-change:opacity;animation:selfieCincinDenyut 2s ease-in-out infinite}
+@keyframes selfieCincinDenyut{0%,100%{opacity:.3}50%{opacity:.95}}
+.selfie-oval-muka{box-shadow:none;will-change:transform,opacity}

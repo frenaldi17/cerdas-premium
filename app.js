@@ -1535,15 +1535,19 @@ $('btnScanKamera').onclick = async () => {
     // frame, berat di HP) dan jsQR tanpa inversionAttempts.
     let detektor = null;
     try { if ('BarcodeDetector' in window) detektor = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {}
-    let terakhirCek = 0, deteksiJalan = false;
+    let terakhirCek = 0, terakhirJsQr = 0, deteksiJalan = false;
     const putaran = () => {
       if (!streamScan) return;
       const kini = Date.now();
       if (v.readyState === v.HAVE_ENOUGH_DATA && v.videoWidth && kini - terakhirCek >= 60 && !deteksiJalan) {
         terakhirCek = kini;
         const skala = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight));
-        canvas.width = Math.round(v.videoWidth * skala);
-        canvas.height = Math.round(v.videoHeight * skala);
+        // V3 anti patah-patah: canvas hanya di-resize bila ukuran berubah
+        // (assign width tiap 60ms mengalokasi ulang canvas terus-menerus).
+        const lebarFrame = Math.round(v.videoWidth * skala);
+        const tinggiFrame = Math.round(v.videoHeight * skala);
+        if (canvas.width !== lebarFrame) canvas.width = lebarFrame;
+        if (canvas.height !== tinggiFrame) canvas.height = tinggiFrame;
         ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
         const proses = (dataKode) => {
           const kode = dataKode ? { data: dataKode } : null;
@@ -1565,7 +1569,11 @@ $('btnScanKamera').onclick = async () => {
           detektor.detect(canvas).then(hasil => {
             deteksiJalan = false;
             if (hasil && hasil[0] && hasil[0].rawValue) proses(hasil[0].rawValue);
-            else {
+            // V3: jsQR cadangan hanya tiap ~360ms, bukan tiap frame.
+            // Dulu BarcodeDetector + getImageData + jsQR jalan dobel
+            // tiap 60ms berebut CPU dengan video live = patah-patah.
+            else if (kini - terakhirJsQr >= 360) {
+              terakhirJsQr = kini;
               const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
               const k = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
               if (k && k.data) proses(k.data);
