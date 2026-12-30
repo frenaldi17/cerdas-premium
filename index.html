@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CERDAS — TK BKOW Purwaasih</title>
 <meta name="theme-color" content="#0b4f4a">
-<link rel="icon" href="favicon.ico?v=20261230-neon-konfeti-final" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=20261230-neon-konfeti-final">
-<link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=20261230-neon-konfeti-final">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261230-neon-konfeti-final">
-<link rel="stylesheet" href="styles.css?v=20261230-neon-konfeti-final">
+<link rel="icon" href="favicon.ico?v=20261230-semua-efek-final-v2" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=20261230-semua-efek-final-v2">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=20261230-semua-efek-final-v2">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261230-semua-efek-final-v2">
+<link rel="stylesheet" href="styles.css?v=20261230-semua-efek-final-v2">
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 </head>
 <body>
@@ -18,7 +18,7 @@
 <div id="pembuka" class="pembuka">
   <div class="pembuka-dalam">
     <header class="pembuka-kepala">
-      <div class="pembuka-logo"><img src="logo-tk.png" alt="Logo TK BKOW Purwaasih"><img src="logo-kabupaten.png" alt="Logo Kabupaten Tasikmalaya"></div>
+      <div class="pembuka-logo"><span class="logo-kilau-wrap"><img src="logo-tk.png" alt="Logo TK BKOW Purwaasih"></span><span class="logo-kilau-wrap"><img src="logo-kabupaten.png" alt="Logo Kabupaten Tasikmalaya"></span></div>
       <div class="pembuka-brand"><div class="pembuka-cerdas">CERDAS</div><div class="pembuka-kepanjangan">Catatan Elektronik Rekap Data<br>Administrasi Sekolah</div></div>
       <div class="pembuka-lonceng" aria-hidden="true">🔔</div>
     </header>
@@ -40,12 +40,13 @@
 <div id="awal" class="splash tersembunyi">
   <div class="langit" aria-hidden="true">
     <div class="langit-bintang"></div>
+    <div class="langit-aurora aurora-a"></div><div class="langit-aurora aurora-b"></div><div class="langit-aurora aurora-c"></div>
     <div class="langit-bulan"></div>
     <div class="langit-matahari"><div class="langit-sinar"></div><div class="langit-surya"></div></div>
     <div class="langit-awan awan-a"></div><div class="langit-awan awan-b"></div><div class="langit-awan awan-c"></div>
     <div class="langit-bukit"></div><div class="langit-bukit bukit-b"></div>
   </div>
-  <div class="splash-logo"><img src="logo-tk.png" alt="Logo TK BKOW Purwaasih"><img src="logo-kabupaten.png" alt="Logo Kabupaten Tasikmalaya"></div>
+  <div class="splash-logo"><span class="logo-kilau-wrap"><img src="logo-tk.png" alt="Logo TK BKOW Purwaasih"></span><span class="logo-kilau-wrap"><img src="logo-kabupaten.png" alt="Logo Kabupaten Tasikmalaya"></span></div>
   <div class="maskot">🎓</div>
   <div class="splash-cerdas">CERDAS</div>
   <div class="splash-sekolah">TK BKOW Purwaasih</div>
@@ -63,13 +64,13 @@
 <main id="login" class="tersembunyi">
   <header class="header-lama">
     <div class="brand">
-      <img src="logo-tk.png" alt="Logo TK BKOW Purwaasih">
+      <span class="logo-kilau-wrap"><img src="logo-tk.png" alt="Logo TK BKOW Purwaasih"></span>
       <div class="brand-text">
         <h1>CERDAS</h1>
         <p class="tagline">Catatan Elektronik Rekap Data Administrasi Sekolah</p>
         <p class="school">TK BKOW Purwaasih</p>
       </div>
-      <img src="logo-kabupaten.png" alt="Logo Kabupaten Tasikmalaya">
+      <span class="logo-kilau-wrap"><img src="logo-kabupaten.png" alt="Logo Kabupaten Tasikmalaya"></span>
     </div>
     <p id="loginTanggal" class="tanggal-line"></p>
     <div class="clock" id="loginJam">--:--:--</div>
@@ -95,7 +96,7 @@
 <div id="aplikasi" class="aplikasi tersembunyi">
   <aside class="samping">
     <div class="brand-samping">
-      <div class="logo-dua"><img src="logo-tk.png" alt="Logo TK BKOW Purwaasih"><img src="logo-kabupaten.png" alt="Logo Kabupaten Tasikmalaya"></div>
+      <div class="logo-dua"><span class="logo-kilau-wrap"><img src="logo-tk.png" alt="Logo TK BKOW Purwaasih"></span><span class="logo-kilau-wrap"><img src="logo-kabupaten.png" alt="Logo Kabupaten Tasikmalaya"></span></div>
       <div class="cerdas-samping">CERDAS</div>
       <div class="kepanjangan-samping">Catatan Elektronik Rekap Data<br>Administrasi Sekolah</div>
       <div class="sekolah-samping">TK BKOW Purwaasih</div>
@@ -116,8 +117,8 @@
     <header class="atas">
       <div><h2 id="judulHalaman">Beranda</h2><p id="sapaan"></p></div>
       <div class="baris-tombol">
-        <button id="btnLonceng" class="sekunder lonceng" type="button" aria-label="Pengingat absen">🔔<span id="badgePengajuan" class="badge-pengajuan tersembunyi" aria-label="Pengajuan menunggu"></span></button>
-        <button id="btnSegarkan" class="sekunder" type="button">↻ Segarkan</button>
+        <button id="btnLonceng" class="sekunder lonceng" type="button" aria-label="Notifikasi dan pengingat absen"><span class="ikon-lonceng" aria-hidden="true">🔔</span><span id="badgePengajuan" class="badge-pengajuan tersembunyi" aria-label="Pengajuan menunggu"></span></button>
+        <button id="btnSegarkan" class="sekunder" type="button"><span class="ikon-segarkan" aria-hidden="true">↻</span> Segarkan</button>
         <button id="btnMenuPortal" class="sekunder menu-portal-atas" type="button">⬅️ Menu Portal</button>
         <button id="btnKeluar" class="keluar-atas" type="button" onclick="keluarSekarang(event)">🚪 Keluar</button>
       </div>
@@ -126,6 +127,7 @@
 
     <!-- Beranda -->
     <section id="halaman-beranda" class="halaman">
+      <div class="ombak-emas" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="beranda-hero">
         <section class="panel quotes-panel" id="quotesPanel" title="Ketuk untuk memutar ulang efek ngetik">
           <div class="quotes-kepala">✦ QUOTES PENDIDIKAN HARI INI</div>
@@ -152,6 +154,7 @@
         <button data-buka="arsip" type="button">🗂️<strong>Manajemen Arsip</strong><span>Surat dan rekap</span></button>
         <button data-buka="admin" type="button">⚙️<strong>Portal Admin</strong><span>Dashboard dan pengaturan</span></button>
       </div></div>
+      <div class="ombak-emas ombak-bawah" aria-hidden="true"><i></i><i></i><i></i></div>
     </section>
 
     <!-- Portal Guru -->
@@ -189,7 +192,7 @@
           <div class="row"><label>Tanggal mulai<input id="pengajuanMulai" type="date" required></label>
           <label>Tanggal selesai<input id="pengajuanSelesai" type="date" required></label></div>
           <label>Alasan<input id="pengajuanAlasan" type="text" placeholder="mis. sakit, surat dokter menyusul" required></label>
-          <button class="btn btn-admin" type="submit">📨 Kirim Pengajuan</button>
+          <button id="btnKirimPengajuan" class="btn btn-admin" type="submit">📨 Kirim Pengajuan</button>
           <p id="pengajuanPesan" class="msg" role="status"></p>
         </form>
         <h4>Pengajuan Saya</h4><div id="pengajuanSaya" class="scroll"></div>
@@ -503,7 +506,7 @@
 <!-- Panduan / Asisten / Lonceng -->
 <button id="btnPanduan" class="melayang kiri tersembunyi" type="button" aria-expanded="false">📖<span>Panduan</span></button>
 <button id="btnAsisten" class="melayang kanan tersembunyi" type="button" aria-expanded="false" aria-controls="kotakAsisten">
-  <img src="asisten-cerdas.jpg" alt="Asisten CERDAS"><span>Asisten CERDAS</span></button>
+  <span class="asisten-foto-wrap"><img src="asisten-cerdas.jpg" alt="Asisten CERDAS"><span class="kelopak kiri" aria-hidden="true"></span><span class="kelopak kanan" aria-hidden="true"></span></span><span>Asisten CERDAS</span></button>
 
 <div id="kotakPanduan" class="kotak tersembunyi">
   <button class="tutup" data-tutup="kotakPanduan" type="button" aria-label="Tutup Panduan">✕</button>
@@ -514,7 +517,9 @@
 
 <div id="kotakLonceng" class="kotak kanan-kotak tersembunyi">
   <button class="tutup" data-tutup="kotakLonceng" type="button" aria-label="Tutup pengingat">✕</button>
-  <h3>🔔 Pengingat Absen</h3>
+  <h3>🔔 Notifikasi</h3>
+  <div id="notifikasiPengajuan" class="notifikasi-pengajuan tersembunyi"></div>
+  <h4 class="lonceng-subjudul">⏰ Pengingat Absen</h4>
   <label class="centang"><input type="checkbox" id="ingatAktif"> Aktifkan pengingat di browser ini</label>
   <div class="row"><label>Pengingat masuk<input id="ingatMasuk" type="time" value="07:15"></label>
   <label>Pengingat pulang<input id="ingatPulang" type="time" value="14:05"></label></div>
@@ -539,6 +544,7 @@
 <div id="layarSelfie" class="layar-kamera tersembunyi" role="dialog" aria-label="Selfie Camera">
   <div class="layar-kamera-kepala"><strong>📸 Selfie Camera</strong><span id="layarSelfieInfo">CERDAS • TK BKOW Purwaasih</span></div>
   <video id="videoSelfie" autoplay playsinline muted></video>
+  <div class="selfie-bingkai-emas" aria-hidden="true"><span class="selfie-oval-muka"></span></div>
   <div class="layar-kamera-kaki">
     <button id="btnBatalSelfie" class="btn-batal-kamera" type="button">✕ Batal</button>
     <button id="btnJepret" class="btn-jepret" type="button">📸 Jepret Selfie</button>
@@ -550,7 +556,7 @@
   <div class="layar-kamera-kepala"><strong>📷 Pindai Kartu QR Anak</strong><span id="layarScanInfo"></span></div>
   <div class="scan-bingkai-wrap">
     <video id="scanVideo" playsinline muted></video>
-    <div class="bingkai-pindai" aria-hidden="true"></div>
+    <div class="bingkai-pindai" aria-hidden="true"><span class="garis-pindai"></span></div>
     <div id="popupTerbaca" class="popup-terbaca" role="status" aria-live="polite">
       <div class="popup-bintang" aria-hidden="true"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></div>
       <div id="popupTerbacaJudul" class="popup-terbaca-judul">✅ Terbaca</div>
@@ -608,6 +614,23 @@
   </div>
 </div>
 
+<!-- Notifikasi kirim pengajuan guru: gaya pop-up loading login,
+     logo TK berdenyut cincin emas berputar sampai server selesai. -->
+<div id="kirimPengajuanOverlay" class="loading-pin-overlay tersembunyi" role="status" aria-live="polite" aria-label="Mengirim pengajuan, mohon tunggu sebentar">
+  <div class="loading-pin-kartu">
+    <div class="loading-pin-logo-wrap" aria-hidden="true">
+      <span class="loading-pin-cincin"></span>
+      <img class="loading-pin-logo logo-denyut" src="logo-tk.png" alt="">
+      <span class="kirim-pengajuan-centang tersembunyi">✓</span>
+    </div>
+    <h3 id="kirimPengajuanJudul">Mengirim pengajuan…</h3>
+    <p id="kirimPengajuanDetail">Mohon tunggu sebentar, pengajuan Bu Guru sedang dikirim<span class="loading-pin-titik" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>
+    <div class="kirim-pengajuan-garis" aria-hidden="true"><i></i></div>
+    <div class="sukses-bintang kirim-pengajuan-bintang tersembunyi" aria-hidden="true"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></div>
+    <button id="btnKirimPengajuanTutup" class="btn-masuk-pembuka sukses-tutup tersembunyi" type="button">Siap, Mantap!</button>
+  </div>
+</div>
+
 <div id="areaCetak" class="area-cetak"></div>
 
 <script>
@@ -622,14 +645,14 @@ function keluarSekarang(e){
       sessionStorage.removeItem('CERDAS_PREMIUM_HALAMAN');}catch(_){}
   document.querySelectorAll('video').forEach(function(v){
     try{if(v.srcObject)v.srcObject.getTracks().forEach(function(t){t.stop();});v.pause();}catch(_){}});
-  ['pembuka','aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten','kotakLonceng','layarSelfie','layarScan','loadingPinOverlay','suksesOverlay','popupPengajuan']
+  ['pembuka','aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten','kotakLonceng','layarSelfie','layarScan','loadingPinOverlay','suksesOverlay','popupPengajuan','kirimPengajuanOverlay']
     .forEach(function(id){var el=document.getElementById(id);if(el)el.classList.add('tersembunyi');});
   document.body.classList.remove('kamera-terbuka');
   var pin=document.getElementById('pin');if(pin)pin.value='';
   var awal=document.getElementById('awal');if(awal){awal.classList.remove('tersembunyi','animasi-awal');void awal.offsetWidth;awal.classList.add('animasi-awal');}
 }
 </script>
-<script src="config.js?v=20261230-neon-konfeti-final"></script>
-<script src="app.js?v=20261230-neon-konfeti-final"></script>
+<script src="config.js?v=20261230-semua-efek-final-v2"></script>
+<script src="app.js?v=20261230-semua-efek-final-v2"></script>
 </body>
 </html>

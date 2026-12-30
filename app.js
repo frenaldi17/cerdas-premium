@@ -423,6 +423,12 @@ function masukAplikasi(dariLoginBaru) {
   $('awal').classList.add('tersembunyi');
   $('login').classList.add('tersembunyi');
   $('aplikasi').classList.remove('tersembunyi');
+  /* Menu samping meluncur membal + ikon menu membal satu-satu,
+     hanya pas masuk aplikasi (refresh tetap menu, tanpa login lagi). */
+  const appEl = $('aplikasi');
+  appEl.classList.remove('aplikasi-tampil'); void appEl.offsetWidth;
+  appEl.classList.add('aplikasi-tampil');
+  setTimeout(() => appEl.classList.remove('aplikasi-tampil'), 1600);
   ['btnPanduan','btnAsisten'].forEach(id => $(id).classList.remove('tersembunyi'));
   const nama = sesi.identitas.nama;
   $('sapaan').textContent = nama + (sesi.identitas.jabatan ? ' · ' + sesi.identitas.jabatan : '');
@@ -477,10 +483,11 @@ function keluar() {
   } catch (e) {}
   clearTimeout(loadingPinTimer);
   ['pembuka','aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten',
-   'kotakLonceng','layarSelfie','layarScan','loadingPinOverlay','popupPengajuan'].forEach(id => {
+   'kotakLonceng','layarSelfie','layarScan','loadingPinOverlay','popupPengajuan','kirimPengajuanOverlay'].forEach(id => {
     const el = $(id); if (el) el.classList.add('tersembunyi');
   });
   document.body.classList.remove('kamera-terbuka');
+  daftarPengajuanMenunggu = [];
   perbaruiBadgePengajuan(0);
   tutupSukses();
   try { berhentiQuotes(); } catch (e) {}
@@ -593,7 +600,17 @@ document.querySelectorAll('.grid-portal button').forEach(kartu => {
   }, { passive: true });
 });
 
-$('btnSegarkan').onclick = () => bukaPortal(halaman);
+/* Segarkan: ikon ↻ berputar selama data dimuat ulang dari server,
+   tanpa logout dan tanpa PIN lagi. Tampilan saja. */
+let segarkanTimer = null;
+$('btnSegarkan').onclick = () => {
+  const btn = $('btnSegarkan');
+  btn.classList.remove('berputar'); void btn.offsetWidth;
+  btn.classList.add('berputar');
+  clearTimeout(segarkanTimer);
+  segarkanTimer = setTimeout(() => btn.classList.remove('berputar'), 1700);
+  bukaPortal(halaman);
+};
 $('btnMenuPortal').onclick = () => bukaPortal('beranda');
 
 function subnav(attr, panelAttr, cb) {
@@ -744,6 +761,17 @@ async function kartuGuruMembal(rows, libur) {
         (r.keterangan ? ' · ' + esc(r.keterangan) : '') + '</div></div></div>';
     }).join('') + '</div>';
 }
+
+/* Foto guru zoom membal disentuh: sentuh membesar cincin emas,
+   sentuh lagi kembali kecil. Hanya tampilan. */
+document.addEventListener('click', e => {
+  const f = e.target.closest ? e.target.closest('.guru-membal-foto') : null;
+  if (!f) return;
+  document.querySelectorAll('.guru-membal-foto.zoom').forEach(x => {
+    if (x !== f) x.classList.remove('zoom');
+  });
+  f.classList.toggle('zoom');
+});
 
 /* ===== Beranda / dashboard ===== */
 let dashboardJanji = null;
@@ -1040,16 +1068,68 @@ async function muatPengajuanSaya() {
       : '<p class="catatan">Belum ada pengajuan.</p>';
   } catch (e) { pesan('pengajuanPesan', e.message, false); }
 }
+/* Notifikasi kirim pengajuan gaya pop-up loading login: logo TK
+   berdenyut cincin emas berputar selama server memproses, lalu
+   centang membal + bintang emas sesudah server menyatakan berhasil.
+   Gagal: pop-up hilang, pesan error tampil biasa. */
+let kirimPengajuanSibuk = false, kirimPengajuanTimer = null;
+function tampilKirimPengajuan() {
+  const ov = $('kirimPengajuanOverlay'); if (!ov) return;
+  clearTimeout(kirimPengajuanTimer);
+  ov.querySelector('.loading-pin-logo').classList.remove('tersembunyi');
+  ov.querySelector('.loading-pin-cincin').classList.remove('berhenti');
+  ov.querySelector('.kirim-pengajuan-centang').classList.add('tersembunyi');
+  ov.querySelector('.kirim-pengajuan-bintang').classList.add('tersembunyi');
+  $('btnKirimPengajuanTutup').classList.add('tersembunyi');
+  $('kirimPengajuanJudul').textContent = 'Mengirim pengajuan…';
+  $('kirimPengajuanDetail').innerHTML =
+    'Mohon tunggu sebentar, pengajuan Bu Guru sedang dikirim' +
+    '<span class="loading-pin-titik" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>';
+  ov.classList.remove('tersembunyi', 'menghilang');
+}
+function suksesKirimPengajuan(teks) {
+  const ov = $('kirimPengajuanOverlay'); if (!ov) return;
+  ov.querySelector('.loading-pin-logo').classList.add('tersembunyi');
+  ov.querySelector('.loading-pin-cincin').classList.add('berhenti');
+  const c = ov.querySelector('.kirim-pengajuan-centang');
+  c.classList.remove('tersembunyi', 'membal'); void c.offsetWidth; c.classList.add('membal');
+  ov.querySelector('.kirim-pengajuan-bintang').classList.remove('tersembunyi');
+  $('kirimPengajuanJudul').textContent = 'Pengajuan berhasil terkirim';
+  $('kirimPengajuanDetail').textContent = teks;
+  $('btnKirimPengajuanTutup').classList.remove('tersembunyi');
+  if (navigator.vibrate) navigator.vibrate(60);
+  clearTimeout(kirimPengajuanTimer);
+  kirimPengajuanTimer = setTimeout(sembunyiKirimPengajuan, 3600);
+}
+function sembunyiKirimPengajuan() {
+  const ov = $('kirimPengajuanOverlay'); if (!ov) return;
+  clearTimeout(kirimPengajuanTimer);
+  ov.classList.add('menghilang');
+  setTimeout(() => { ov.classList.add('tersembunyi'); ov.classList.remove('menghilang'); }, 280);
+}
+$('btnKirimPengajuanTutup').onclick = sembunyiKirimPengajuan;
 $('formPengajuan').onsubmit = async e => {
   e.preventDefault();
+  if (kirimPengajuanSibuk) return;
+  kirimPengajuanSibuk = true;
+  const btn = $('btnKirimPengajuan'); if (btn) btn.disabled = true;
+  tampilKirimPengajuan();
   try {
     const hasil = await api('guru.pengajuan', { jenis: $('pengajuanJenis').value,
       mulai: $('pengajuanMulai').value, selesai: $('pengajuanSelesai').value,
       alasan: $('pengajuanAlasan').value.trim() });
-    pesan('pengajuanPesan', (hasil && hasil.pesan) || 'Pengajuan terkirim, menunggu persetujuan kepala sekolah.', true);
+    const teks = (hasil && hasil.pesan) || 'Pengajuan terkirim, menunggu persetujuan kepala sekolah.';
+    pesan('pengajuanPesan', teks, true);
     $('pengajuanAlasan').value = '';
+    suksesKirimPengajuan(teks);
     muatPengajuanSaya();
-  } catch (err) { pesan('pengajuanPesan', err.message, false); }
+  } catch (err) {
+    sembunyiKirimPengajuan();
+    pesan('pengajuanPesan', err.message, false);
+  } finally {
+    kirimPengajuanSibuk = false;
+    if (btn) btn.disabled = false;
+  }
 };
 async function muatRiwayat() {
   const bulan = $('riwayatBulan').value || bulanIni();
@@ -1802,13 +1882,17 @@ function trenHtml(tren, judul) {
    di sesi tab ini; angka merah di lonceng tetap sampai diperiksa.
    Cek awal ditunda sesudah Beranda tergambar (anti-freeze), lalu
    dicek berkala 2 menit selama aplikasi terbuka. */
-let jumlahPengajuanMenunggu = 0, cekPengajuanJanji = null;
+let jumlahPengajuanMenunggu = 0, cekPengajuanJanji = null, daftarPengajuanMenunggu = [];
 function perbaruiBadgePengajuan(jumlah) {
   const badge = $('badgePengajuan'); if (!badge) return;
   const naik = jumlah > jumlahPengajuanMenunggu;
   jumlahPengajuanMenunggu = jumlah;
   badge.textContent = jumlah > 99 ? '99+' : String(jumlah);
   badge.classList.toggle('tersembunyi', !jumlah);
+  /* Lonceng goyang berkala + angka merah berdenyut selama ada
+     pengajuan menunggu, biar tetap kelihatan walau pop-up kelewat. */
+  const lonceng = $('btnLonceng');
+  if (lonceng) lonceng.classList.toggle('ada-pengajuan', !!jumlah);
   if (naik && jumlah) {
     badge.classList.remove('goyang'); void badge.offsetWidth;
     badge.classList.add('goyang');
@@ -1856,6 +1940,7 @@ async function cekPengajuanMasuk() {
       const rows = await api('admin.pengajuanList', {});
       if (!sesi || gen !== generasiSesi) return; // sudah Keluar
       const menunggu = (rows || []).filter(r => r.status === 'Menunggu');
+      daftarPengajuanMenunggu = menunggu;
       perbaruiBadgePengajuan(menunggu.length);
       const terlihat = pengajuanTerlihat();
       const baru = menunggu.filter(r => !terlihat.includes(String(r.idPengajuan)));
@@ -1956,6 +2041,7 @@ async function muatPengajuanAdmin() {
   try {
     const rows = await api('admin.pengajuanList', {});
     const menungguAdmin = (rows || []).filter(r => r.status === 'Menunggu');
+    daftarPengajuanMenunggu = menungguAdmin;
     perbaruiBadgePengajuan(menungguAdmin.length);
     tandaiPengajuanTerlihat(menungguAdmin);
     $('adminPengajuanList').innerHTML = rows.length
@@ -2309,7 +2395,38 @@ $('formAsisten').onsubmit = async e => {
 function bacaIngat() {
   try { return JSON.parse(localStorage.getItem(KUNCI_INGAT)) || {}; } catch (e) { return {}; }
 }
+function gambarNotifikasiLonceng() {
+  const wadah = $('notifikasiPengajuan'); if (!wadah) return;
+  const berhak = !!(sesi && (sesi.identitas.peran || {}).admin);
+  if (!berhak) { wadah.classList.add('tersembunyi'); wadah.innerHTML = ''; return; }
+  wadah.classList.remove('tersembunyi');
+  if (!daftarPengajuanMenunggu.length) {
+    wadah.innerHTML = '<p class="catatan">Tidak ada pengajuan guru yang menunggu. 🎉</p>';
+    return;
+  }
+  wadah.innerHTML = '<p class="notifikasi-judul">📝 Guru tidak masuk — ' +
+    daftarPengajuanMenunggu.length + ' pengajuan menunggu keputusan</p>' +
+    daftarPengajuanMenunggu.map(r =>
+      '<button type="button" class="notifikasi-item" data-notifikasi-pengajuan="' +
+      esc(r.idPengajuan) + '"><b>' + esc(r.nama || 'Guru') + '</b>' +
+      '<span>' + esc(r.jenis || 'Izin') + ' · ' + esc(r.mulai || '-') +
+      (r.selesai && r.selesai !== r.mulai ? ' s.d. ' + esc(r.selesai) : '') +
+      (r.alasan ? ' · ' + esc(r.alasan) : '') + '</span>' +
+      '<em>Menunggu keputusan — ketuk untuk membuka Pengajuan</em></button>').join('');
+  wadah.querySelectorAll('[data-notifikasi-pengajuan]').forEach(b => {
+    b.onclick = () => {
+      $('kotakLonceng').classList.add('tersembunyi');
+      bukaPortal('admin');
+      const tombol = document.querySelector('[data-admin="pengajuan"]');
+      if (tombol) tombol.click();
+    };
+  });
+}
 $('btnLonceng').onclick = () => {
+  gambarNotifikasiLonceng();
+  if (sesi && (sesi.identitas.peran || {}).admin) {
+    cekPengajuanMasuk().then(gambarNotifikasiLonceng).catch(() => {});
+  }
   const s = bacaIngat();
   $('ingatAktif').checked = !!s.aktif;
   $('ingatMasuk').value = s.masuk || '07:15';
