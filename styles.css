@@ -160,7 +160,7 @@ th{color:var(--teal);background:var(--teal-soft)}
   #menuPortal button{flex:0 0 auto;padding:11px 14px}
   .isi{padding:20px 14px 110px}.atas{display:grid}.atas h2{font-size:27px}
   .panel,.card{padding:16px;border-radius:18px}
-  .melayang span{display:none}.melayang{padding:9px 12px}
+  .melayang{padding:9px 12px}
   .kotak{left:10px;right:10px;width:auto;bottom:82px}
 }
 @media print{
@@ -995,4 +995,31 @@ body.kamera-terbuka>*:not(.layar-kamera) *{animation-play-state:paused!important
   .btn-lanjut{right:10px;bottom:12px;padding:12px 16px;font-size:16px}
   .server-sekolah{padding:15px 13px;gap:10px}
   .server-sekolah-logo img{height:44px;width:44px}
+}
+
+/* ===== V8: tombol Panduan & Asisten CERDAS tetap utuh di HP/APK =====
+   Biang kerok lama: @media(max-width:820px) .melayang span{display:none}
+   menyembunyikan SEMUA span di tombol melayang - teks "Panduan",
+   bungkus foto Asisten (.asisten-foto-wrap) dan teks "Asisten CERDAS"
+   ikut hilang, tinggal ikon buku + pil teal kosong (screenshot HP).
+   Aturan itu sudah dicabut di atas; blok ini mengunci tampilan HP:
+   Di HP/APK: Panduan tampil jelas (ikon + tulisan), Asisten cukup
+   foto si teteh melayang saja tanpa tulisan (keputusan Feby).
+   Di laptop keduanya tetap tampil penuh seperti sebelumnya. */
+@media (max-width:820px){
+  #btnPanduan,#btnAsisten{display:flex;align-items:center;gap:7px;
+    bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;
+    font-size:13.5px;line-height:1.15;white-space:nowrap}
+  #btnPanduan{left:12px;padding:11px 14px}
+  #btnPanduan span{display:inline}
+  #btnAsisten{right:12px;padding:5px;border-radius:50%}
+  #btnAsisten .asisten-foto-wrap{display:inline-flex;flex:0 0 auto}
+  #btnAsisten>span:last-child{display:none}
+  #btnAsisten img{width:52px;height:52px}
+}
+@media (max-width:380px){
+  #btnPanduan,#btnAsisten{font-size:12.5px;gap:6px}
+  #btnPanduan{left:9px;padding:10px 11px}
+  #btnAsisten{right:9px;padding:4px}
+  #btnAsisten img{width:46px;height:46px}
 }
