@@ -5,17 +5,39 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CERDAS — TK BKOW Purwaasih</title>
 <meta name="theme-color" content="#0b4f4a">
-<link rel="icon" href="favicon.ico?v=20261230-semua-efek-final-v4-tab-aktif" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=20261230-semua-efek-final-v4-tab-aktif">
-<link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=20261230-semua-efek-final-v4-tab-aktif">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261230-semua-efek-final-v4-tab-aktif">
-<link rel="stylesheet" href="styles.css?v=20261230-semua-efek-final-v4-tab-aktif">
+<link rel="icon" href="favicon.ico?v=20261231-server-pusat-v6" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=20261231-server-pusat-v6">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=20261231-server-pusat-v6">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261231-server-pusat-v6">
+<link rel="stylesheet" href="styles.css?v=20261231-server-pusat-v6">
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 </head>
 <body>
 
-<!-- ===== Layar pembuka paling awal CERDAS Premium ===== -->
-<div id="pembuka" class="pembuka">
+<!-- ===== Server Pusat CERDAS: halaman paling awal, list sekolah ===== -->
+<div id="serverPusat" class="server-pusat">
+  <div class="pembuka-dalam">
+    <header class="pembuka-kepala">
+      <div class="pembuka-logo"><span class="logo-kilau-wrap"><img src="logo-tk.png" alt="Logo TK BKOW Purwaasih"></span><span class="logo-kilau-wrap"><img src="logo-kabupaten.png" alt="Logo Kabupaten Tasikmalaya"></span></div>
+      <div class="pembuka-brand"><div class="pembuka-cerdas">CERDAS</div><div class="pembuka-kepanjangan">Catatan Elektronik Rekap Data<br>Administrasi Sekolah</div></div>
+      <div class="pembuka-lonceng" aria-hidden="true">🖥️</div>
+    </header>
+    <h1 class="pembuka-judul">🖥️ Server Pusat<br><span>CERDAS</span></h1>
+    <p class="pembuka-teks">Satu sistem untuk banyak TK. Data tiap sekolah terpisah dan terkunci sendiri. Pilih sekolah untuk masuk.</p>
+    <div class="server-list">
+      <button id="sekolahPurwaasih" class="server-sekolah garis-neon" type="button">
+        <span class="server-sekolah-logo"><img src="logo-tk.png" alt=""></span>
+        <span class="server-sekolah-info"><strong>TK BKOW Purwaasih</strong><small>Ciawi, Kabupaten Tasikmalaya</small></span>
+        <span class="server-badge"><i></i>AKTIF</span>
+        <span class="server-panah">→</span>
+      </button>
+    </div>
+    <div class="pembuka-footer">CERDAS · Sistem Administrasi Sekolah Digital</div>
+  </div>
+</div>
+
+<!-- ===== Layar pembuka sekolah CERDAS Premium ===== -->
+<div id="pembuka" class="pembuka tersembunyi">
   <div class="pembuka-dalam">
     <header class="pembuka-kepala">
       <div class="pembuka-logo"><span class="logo-kilau-wrap"><img src="logo-tk.png" alt="Logo TK BKOW Purwaasih"></span><span class="logo-kilau-wrap"><img src="logo-kabupaten.png" alt="Logo Kabupaten Tasikmalaya"></span></div>
@@ -32,6 +54,7 @@
       <div class="pembuka-kartu"><span>✨</span><strong>Asisten CERDAS AI</strong><small>Bantu administrasi</small></div>
     </div>
     <button id="btnMasukPembuka" class="btn-masuk-pembuka garis-neon" type="button">🛡️ Masuk CERDAS <span>→</span></button>
+    <button id="btnKembaliPembuka" class="btn-kembali-pembuka garis-neon" type="button">⬅ Kembali</button>
     <div class="pembuka-footer">TK BKOW Purwaasih · Ciawi, Tasikmalaya</div>
   </div>
 </div>
@@ -55,7 +78,7 @@
   <div id="splashTanggal" class="splash-tanggal"></div>
   <div id="splashJam" class="splash-jam">--:--:--</div>
   <div class="splash-footer">© <span id="tahunFooter">2027</span> TK BKOW Purwaasih · Sistem Administrasi Sekolah Digital</div>
-  <button id="btnDengarkan" class="btn-dengarkan" type="button">🔊 Dengarkan</button>
+  <div class="awal-kiri"><button id="btnKembaliAwal" class="btn-kembali-awal garis-neon" type="button">⬅ Kembali</button><button id="btnDengarkan" class="btn-dengarkan" type="button">🔊 Dengarkan</button></div>
   <button id="btnLanjut" class="btn-lanjut garis-neon" type="button">Lanjutkan →</button>
   <audio id="audioSelamatDatang" src="suara-selamat-datang.mp3" preload="auto"></audio>
 </div>
@@ -645,14 +668,14 @@ function keluarSekarang(e){
       sessionStorage.removeItem('CERDAS_PREMIUM_HALAMAN');}catch(_){}
   document.querySelectorAll('video').forEach(function(v){
     try{if(v.srcObject)v.srcObject.getTracks().forEach(function(t){t.stop();});v.pause();}catch(_){}});
-  ['pembuka','aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten','kotakLonceng','layarSelfie','layarScan','loadingPinOverlay','suksesOverlay','popupPengajuan','kirimPengajuanOverlay']
+  ['serverPusat','pembuka','aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten','kotakLonceng','layarSelfie','layarScan','loadingPinOverlay','suksesOverlay','popupPengajuan','kirimPengajuanOverlay']
     .forEach(function(id){var el=document.getElementById(id);if(el)el.classList.add('tersembunyi');});
   document.body.classList.remove('kamera-terbuka');
   var pin=document.getElementById('pin');if(pin)pin.value='';
   var awal=document.getElementById('awal');if(awal){awal.classList.remove('tersembunyi','animasi-awal');void awal.offsetWidth;awal.classList.add('animasi-awal');}
 }
 </script>
-<script src="config.js?v=20261230-semua-efek-final-v4-tab-aktif"></script>
-<script src="app.js?v=20261230-semua-efek-final-v4-tab-aktif"></script>
+<script src="config.js?v=20261231-server-pusat-v6"></script>
+<script src="app.js?v=20261231-server-pusat-v6"></script>
 </body>
 </html>

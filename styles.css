@@ -971,3 +971,28 @@ body.kamera-terbuka>*:not(.layar-kamera) *{animation-play-state:paused!important
   will-change:opacity;animation:selfieCincinDenyut 2s ease-in-out infinite}
 @keyframes selfieCincinDenyut{0%,100%{opacity:.3}50%{opacity:.95}}
 .selfie-oval-muka{box-shadow:none;will-change:transform,opacity}
+
+/* ===== V6 Server Pusat + tombol Kembali (tampilan saja) ===== */
+.server-pusat{min-height:100dvh;background:radial-gradient(900px 500px at 85% -10%,#145a50 0,transparent 60%),linear-gradient(180deg,#06332f,#042622);color:#fff;padding:22px 18px 28px}
+.server-list{display:grid;gap:14px;margin:8px 0 6px}
+.server-sekolah{position:relative;width:100%;display:flex;align-items:center;gap:14px;text-align:left;border:1px solid rgba(227,185,78,.55);border-radius:22px;padding:18px;background:rgba(255,255,255,.06);color:#fff;box-shadow:0 14px 34px rgba(0,0,0,.28)}
+.server-sekolah-logo img{height:54px;width:54px;object-fit:contain}
+.server-sekolah-info{flex:1;min-width:0;display:grid;gap:3px}
+.server-sekolah-info strong{font-size:clamp(19px,4.6vw,24px)}
+.server-sekolah-info small{color:#bfd6d0;font-size:15px}
+.server-badge{display:inline-flex;align-items:center;gap:7px;background:rgba(46,204,113,.16);border:1px solid rgba(46,204,113,.6);color:#7ee2a8;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:900;letter-spacing:1px}
+.server-badge i{width:9px;height:9px;border-radius:50%;background:#2ecc71;animation:serverDenyut 1.6s ease-in-out infinite}
+@keyframes serverDenyut{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.72)}}
+.server-panah{font-size:26px;font-weight:900;color:#e3b94e}
+.btn-kembali-pembuka{position:relative;width:100%;margin-top:14px;border:2px solid rgba(227,185,78,.75);border-radius:999px;padding:17px 24px;background:#0b6e63;color:#fff;font-size:clamp(19px,4.8vw,24px);font-weight:900;box-shadow:0 12px 28px rgba(11,79,74,.4)}
+.awal-kiri{position:absolute;left:18px;bottom:16px;display:flex;gap:10px;align-items:center;z-index:3}
+.awal-kiri .btn-dengarkan{position:static}
+.btn-kembali-awal{position:relative;background:#0b6e63;color:#fff;border:0;border-radius:16px;padding:15px 24px;font-size:19px;font-weight:900;box-shadow:0 10px 24px rgba(11,79,74,.25)}
+@media (max-width:560px){
+  .awal-kiri{left:10px;bottom:12px;gap:7px}
+  .btn-kembali-awal{padding:11px 13px;font-size:15px;border-radius:13px}
+  .awal-kiri .btn-dengarkan{padding:9px 12px;font-size:14px}
+  .btn-lanjut{right:10px;bottom:12px;padding:12px 16px;font-size:16px}
+  .server-sekolah{padding:15px 13px;gap:10px}
+  .server-sekolah-logo img{height:44px;width:44px}
+}

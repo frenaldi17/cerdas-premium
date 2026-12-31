@@ -88,7 +88,7 @@ function tampilSkeleton(id, html) {
    3) Centang sukses hanya sesudah server menyatakan berhasil. */
 const SELEKTOR_EFEK_TOMBOL = '.btn-masuk-pembuka,.btn-lanjut,.btn-dengarkan,.btn,.utama,.sekunder,' +
   '.keluar-atas,#menuPortal button,.grid-portal button,.subnav button,.pilih-jenis button,' +
-  '.pilih-kelas,.melayang,button.panduan-kartu,.panduan-kembali,.btn-jepret,.btn-batal-kamera,#btnWaOrangTua';
+  '.pilih-kelas,.melayang,.btn-kembali-awal,.btn-kembali-pembuka,.server-sekolah,button.panduan-kartu,.panduan-kembali,.btn-jepret,.btn-batal-kamera,#btnWaOrangTua';
 document.addEventListener('pointerdown', e => {
   const t = e.target.closest ? e.target.closest(SELEKTOR_EFEK_TOMBOL) : null;
   if (!t || t.disabled || t.classList.contains('tersembunyi')) return;
@@ -114,7 +114,7 @@ function transisiMasuk(el, arah) {
   /* Anti-freeze: hanya kartu yang terlihat, maks 12, SATU reflow untuk
      semua (dulu void offsetWidth per kartu di seluruh aplikasi). */
   const kartu = [...el.querySelectorAll(
-    ':scope .panel,:scope .card,:scope .kartu-stat,:scope .grid-portal button,:scope .pembuka-kartu')]
+    ':scope .panel,:scope .card,:scope .kartu-stat,:scope .grid-portal button,:scope .pembuka-kartu,:scope .server-sekolah')]
     .filter(k => !k.classList.contains('tersembunyi') && k.offsetParent !== null).slice(0, 12);
   kartu.forEach((k, i) => {
     k.style.setProperty('--urutan', Math.min(i, 8));
@@ -358,6 +358,31 @@ function mainkanSuara() {
     if ($('awal').classList.contains('tersembunyi')) { a.pause(); a.currentTime = 0; }
   }).catch(() => {});
 }
+/* ===== Server Pusat -> layar pembuka -> halaman awal suara AI =====
+   Server Pusat halaman paling awal (list sekolah, sekarang baru
+   TK BKOW Purwaasih). Kembali di layar pembuka balik Server Pusat,
+   Kembali di halaman awal suara AI balik layar pembuka. Alur
+   Keluar/refresh/idle tidak berubah. */
+function tampilServerPusat(arah) {
+  $('pembuka').classList.add('tersembunyi');
+  $('awal').classList.add('tersembunyi');
+  const sp = $('serverPusat');
+  sp.classList.remove('tersembunyi');
+  transisiMasuk(sp, arah || 'mundur');
+}
+function tampilPembuka(arah) {
+  $('serverPusat').classList.add('tersembunyi');
+  $('awal').classList.add('tersembunyi');
+  const pb = $('pembuka');
+  pb.classList.remove('tersembunyi');
+  transisiMasuk(pb, arah || 'maju');
+}
+$('sekolahPurwaasih').onclick = () => tampilPembuka('maju');
+$('btnKembaliPembuka').onclick = () => tampilServerPusat('mundur');
+$('btnKembaliAwal').onclick = () => {
+  $('audioSelamatDatang').pause();
+  tampilPembuka('mundur');
+};
 $('btnMasukPembuka').onclick = () => {
   $('pembuka').classList.add('tersembunyi');
   tampilkanAwal('maju');
@@ -365,7 +390,7 @@ $('btnMasukPembuka').onclick = () => {
 };
 $('btnDengarkan').onclick = () => { suaraSudah = false; mainkanSuara(); };
 $('awal').addEventListener('pointerdown', e => {
-  if (e.target.id !== 'btnDengarkan' && e.target.id !== 'btnLanjut') mainkanSuara();
+  if (e.target.id !== 'btnDengarkan' && e.target.id !== 'btnLanjut' && e.target.id !== 'btnKembaliAwal') mainkanSuara();
 });
 window.addEventListener('load', () => setTimeout(mainkanSuara, 500));
 $('btnLanjut').onclick = () => {
@@ -419,6 +444,7 @@ $('btnLogin').onclick = async () => {
 $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLogin').click(); });
 
 function masukAplikasi(dariLoginBaru) {
+  $('serverPusat').classList.add('tersembunyi');
   $('pembuka').classList.add('tersembunyi');
   $('awal').classList.add('tersembunyi');
   $('login').classList.add('tersembunyi');
@@ -482,7 +508,7 @@ function keluar() {
     sessionStorage.removeItem('CERDAS_DASH_CACHE');
   } catch (e) {}
   clearTimeout(loadingPinTimer);
-  ['pembuka','aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten',
+  ['serverPusat','pembuka','aplikasi','login','btnPanduan','btnAsisten','kotakPanduan','kotakAsisten',
    'kotakLonceng','layarSelfie','layarScan','loadingPinOverlay','popupPengajuan','kirimPengajuanOverlay'].forEach(id => {
     const el = $(id); if (el) el.classList.add('tersembunyi');
   });
@@ -516,7 +542,7 @@ function keluar() {
 window.__cerdasKeluar = keluar;
 
 function bukaPortal(nama, tanpaTransisi) {
-  if (!sesi) { $('aplikasi').classList.add('tersembunyi'); $('pembuka').classList.add('tersembunyi'); tampilkanAwal('mundur'); return; }
+  if (!sesi) { $('aplikasi').classList.add('tersembunyi'); $('serverPusat').classList.add('tersembunyi'); $('pembuka').classList.add('tersembunyi'); tampilkanAwal('mundur'); return; }
   const urutanPortal = ['beranda','guru','kelas','arsip','admin'];
   const arahPortal = urutanPortal.indexOf(nama) < urutanPortal.indexOf(halaman) ? 'mundur' : 'maju';
   const portalBerubah = nama !== halaman;
@@ -2327,7 +2353,7 @@ const PANDUAN = [
   ['🔑','Ganti PIN & Foto Resmi','Portal Guru → PIN & Foto Resmi. PIN baru angka 4-8 digit dua kali, sesudah itu login pakai PIN baru. Foto resmi wajib latar merah polos.',
     ['Masuk Portal Guru, buka PIN & Foto Resmi.','Isi PIN baru angka 4 sampai 8 digit, ulangi sekali lagi.','Simpan, sesudah itu login memakai PIN baru.','Upload foto resmi latar belakang merah polos.','Wajah menghadap kamera, jelas dari dada ke atas, tanpa masker.']],
   ['🚪','Masuk, Keluar & Refresh','Halaman awal → Lanjutkan → pilih nama → PIN → Masuk. Keluar selalu kembali halaman awal dan wajib login lagi. Refresh tetap di menu yang sama.',
-    ['Di layar pembuka ketuk Masuk CERDAS.','Di halaman awal ketuk Lanjutkan.','Pilih nama, masukkan PIN, ketuk Masuk.','Keluar selalu kembali halaman awal dan wajib login lagi.','Refresh tetap di menu yang sama, tidak login lagi.']],
+    ['Di Server Pusat ketuk TK BKOW Purwaasih.','Di layar pembuka ketuk Masuk CERDAS.','Di halaman awal ketuk Lanjutkan.','Pilih nama, masukkan PIN, ketuk Masuk.','Keluar selalu kembali halaman awal dan wajib login lagi.','Refresh tetap di menu yang sama, tidak login lagi.']],
   ['🤖','Asisten CERDAS','Tombol Asisten CERDAS kanan bawah untuk bertanya. Panduan ini di kiri bawah, lonceng pengingat di kanan atas.',
     ['Ketuk tombol Asisten CERDAS di kanan bawah.','Tulis pertanyaan, misalnya absensi hari ini.','Ketuk kirim dan tunggu titik-titik berjalan.','Jawaban muncul di panel Asisten.','Tutup panel dengan tombol X di kanan atas.']]
 ];
@@ -2501,6 +2527,7 @@ muatBootstrap();
       sessionStorage.removeItem(KUNCI_SESI);
       sessionStorage.removeItem(KUNCI_AKTIVITAS);
       sessionStorage.removeItem('CERDAS_PREMIUM_HALAMAN');
+      $('serverPusat').classList.add('tersembunyi');
       $('pembuka').classList.add('tersembunyi');
       tampilkanAwal();
       return;
@@ -2512,6 +2539,7 @@ muatBootstrap();
       sessionStorage.removeItem(KUNCI_SESI);
       sessionStorage.removeItem(KUNCI_AKTIVITAS);
       sessionStorage.removeItem('CERDAS_PREMIUM_HALAMAN');
+      tampilServerPusat('mundur');
       return;
     }
     sesi = JSON.parse(mentah);
@@ -2529,8 +2557,7 @@ muatBootstrap();
       sessionStorage.removeItem(KUNCI_SESI);
       $('aplikasi').classList.add('tersembunyi');
       ['btnPanduan','btnAsisten'].forEach(id => $(id).classList.add('tersembunyi'));
-      $('awal').classList.add('tersembunyi');
-      $('pembuka').classList.remove('tersembunyi');
+      tampilServerPusat('mundur');
     });
   } catch (e) { sesi = null; }
 })();
