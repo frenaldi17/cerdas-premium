@@ -1458,7 +1458,9 @@ async function kirimKode(kode) {
     tampilSukses(mode === 'pulang' ? 'Sampai Jumpa, ' + hasil.nama + '!'
         : 'Selamat Datang, ' + hasil.nama + '!',
       hasil.nama + ' · ' + hasil.kelas + ' tercatat ' +
-      (mode === 'pulang' ? 'pulang' : 'datang') + '. WA orang tua siap dikirim.', true);
+      (mode === 'pulang' ? 'pulang' : 'datang') + '.' +
+      (normalWa(hasil.waWali) ? ' WA orang tua siap dikirim.'
+        : ' Nomor WA orang tua belum ada, jadi tombol WA tidak ditampilkan.'), true);
     $('penjemputInput').value = '';
   } catch (e) {
     popupAnak('⚠️ ' + e.message, false);
@@ -1477,7 +1479,9 @@ async function catatManual(idMurid, status) {
       tampilHasilAnak(hasil, kelasMode);
       tampilSukses(kelasMode === 'pulang' ? 'Sampai Jumpa, ' + hasil.nama + '!'
           : 'Selamat Datang, ' + hasil.nama + '!',
-        hasil.nama + ' tercatat Hadir. WA orang tua siap dikirim.', true);
+        hasil.nama + ' tercatat Hadir.' +
+        (normalWa(hasil.waWali) ? ' WA orang tua siap dikirim.'
+          : ' Nomor WA orang tua belum ada, jadi tombol WA tidak ditampilkan.'), true);
     } else {
       const wa = normalWa(hasil.waWali);
       const btn = $('btnWaOrangTua');
@@ -2408,11 +2412,12 @@ async function muatMuridAdmin() {
   try {
     muridRows = await api('admin.muridList', {});
     $('muridList').innerHTML = muridRows.length
-      ? '<table><thead><tr><th>ID</th><th>Nama Anak</th><th>Kelas</th><th>Wali</th><th>WA Wali</th><th>Aktif</th><th></th></tr></thead><tbody>' +
+      ? '<table><thead><tr><th>ID</th><th>Nama Anak</th><th>Kelas</th><th>Wali</th><th>WA Wali</th><th>Aktif</th><th>Aksi</th></tr></thead><tbody>' +
         muridRows.map((m, i) => '<tr><td>' + esc(m.id) + '</td><td><b>' + esc(m.nama) +
           '</b></td><td>' + esc(m.kelas) + '</td><td>' + esc(m.wali || '-') + '</td><td>' +
-          esc(m.waWali || '-') + '</td><td>' + (m.aktif ? 'Ya' : 'Tidak') +
-          '</td><td><button type="button" class="sekunder" data-edit-murid="' + i + '">✏️ Edit</button></td></tr>').join('') +
+          esc(m.waWali || 'Belum ada') + '</td><td>' + (m.aktif ? 'Ya' : 'Tidak') +
+          '</td><td><div class="aksi-murid"><button type="button" class="sekunder" data-edit-murid="' + i + '">✏️ Edit</button>' +
+          '<button type="button" class="sekunder hapus-murid" data-hapus-murid="' + i + '">🗑️ Hapus</button></div></td></tr>').join('') +
         '</tbody></table>'
       : '<p class="catatan">Belum ada data murid.</p>';
     document.querySelectorAll('[data-edit-murid]').forEach(b => b.onclick = () => {
@@ -2424,6 +2429,31 @@ async function muatMuridAdmin() {
       $('muridFormJudul').textContent = 'Edit Murid ' + m.id;
       $('btnSimpanMurid').textContent = '💾 Simpan Perubahan Murid';
       $('btnBatalMurid').classList.remove('tersembunyi');
+      $('muridFormJudul').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      $('muridNama').focus({ preventScroll: true });
+    });
+    document.querySelectorAll('[data-hapus-murid]').forEach(b => b.onclick = async () => {
+      const m = muridRows[Number(b.dataset.hapusMurid)];
+      if (!m) return;
+      const yakin = confirm('Hapus data anak ini?\n\n' + m.nama + ' (' + m.id + ')\n' +
+        m.kelas + '\n\nData anak dihapus permanen dari Data Murid dan kartu QR-nya ' +
+        'tidak bisa dipakai lagi. Riwayat absensi lama tetap tersimpan.\n\n' +
+        'Klik OK untuk menghapus, Batal untuk membatalkan.');
+      if (!yakin) return;
+      b.disabled = true;
+      const teksAwal = b.textContent;
+      b.textContent = '⏳ Menghapus…';
+      try {
+        const hasil = await api('admin.muridHapus', { id: m.id });
+        if (editMuridId === m.id) $('btnBatalMurid').click();
+        pesan('adminPesan', (hasil && hasil.pesan) ||
+          ('Data anak ' + m.nama + ' (' + m.id + ') sudah dihapus.'), true);
+        muatMuridAdmin();
+      } catch (e) {
+        b.disabled = false;
+        b.textContent = teksAwal;
+        pesan('adminPesan', e.message, false);
+      }
     });
   } catch (e) { pesan('adminPesan', e.message, false); }
 }
@@ -2439,7 +2469,9 @@ $('btnSimpanMurid').onclick = async () => {
       nama: $('muridNama').value.trim(), kelas: $('muridKelas').value,
       wali: $('muridWali').value.trim(), waWali: $('muridWa').value.trim(),
       aktif: $('muridAktif').checked } });
-    pesan('adminPesan', 'Data murid tersimpan (' + hasil.id + ').', true);
+    pesan('adminPesan', 'Data murid tersimpan (' + hasil.id + ').' +
+      ($('muridWa').value.trim() ? ''
+        : ' Nomor WA orang tua masih kosong (opsional) — bisa diisi nanti lewat Edit.'), true);
     $('btnBatalMurid').click();
     muatMuridAdmin();
   } catch (e) { pesan('adminPesan', e.message, false); }
@@ -2607,7 +2639,7 @@ const PANDUAN = [
     ['Masuk Portal Guru, pilih Absen Masuk atau Absen Pulang.','Ketuk Buka Kamera Selfie, izinkan kamera dan GPS.','Posisikan wajah di kamera live, lalu ketuk Jepret Selfie.','Periksa foto bertimemark dan keterangan jarak GPS.','Ketuk Kirim Absen. Foto bisa diunduh atau diambil ulang sebelum dikirim.']],
   ['🔳','QR Anak Datang & Pulang','Portal Kelas → pilih kelas Semangka/Ceri/Anggur → Anak Datang atau Anak Pulang → Pindai QR. Nama anak muncul, HP getar dan bip. Anak beda kelas ditolak.',
     ['Masuk Portal Kelas, pilih kelas Semangka, Ceri, atau Anggur.','Pilih mode Anak Datang atau Anak Pulang.','Isi nama penjemput bila anak pulang, boleh dikosongkan.','Ketuk Pindai QR dan arahkan kamera ke kartu anak.','Nama anak muncul, HP getar dan bip. Anak beda kelas ditolak.']],
-  ['💬','WA Orang Tua','Sesudah QR anak tercatat, tombol Kirim WA ke Orang Tua muncul. Ketuk tombol hijau, WhatsApp terbuka dengan pesan siap, lalu ketuk kirim di WhatsApp.',
+  ['💬','WA Orang Tua','Nomor WA orang tua opsional, boleh dikosongkan dulu saat input data anak. Kalau nomornya sudah diisi, sesudah QR anak tercatat tombol Kirim WA ke Orang Tua muncul. Ketuk tombol hijau, WhatsApp terbuka dengan pesan siap, lalu ketuk kirim di WhatsApp. Selama nomornya kosong, tombol WA tidak ditampilkan.',
     ['Pindai QR anak sampai namanya muncul dan tercatat.','Ketuk tombol hijau Kirim WA ke Orang Tua.','WhatsApp terbuka dengan pesan yang sudah terisi.','Periksa nama anak dan isi pesan.','Ketuk kirim di WhatsApp.']],
   ['📝','Pengajuan Izin Guru & Anak','Guru: Portal Guru → Pengajuan → jenis, tanggal, alasan → Kirim. Anak: orang tua izin lewat WA, guru catat di Portal Kelas → Pengajuan Izin Anak, kelas terisi otomatis terkunci.',
     ['Guru: Portal Guru → Pengajuan, pilih jenis izin, tanggal, dan isi alasan, lalu Kirim.','Anak: orang tua menyampaikan izin lewat WA ke guru.','Guru membuka Portal Kelas → Pengajuan Izin Anak.','Pilih nama anak, kelas terisi otomatis dan terkunci.','Isi tanggal, jenis Izin/Sakit, dan alasan, lalu simpan.']],

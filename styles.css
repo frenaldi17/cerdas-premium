@@ -1040,3 +1040,9 @@ body.kamera-terbuka>*:not(.layar-kamera) *{animation-play-state:paused!important
 .grid-dokumentasi{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .grid-dokumentasi figure{margin:0;aspect-ratio:4/3;border:1px solid #999;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fafafa;color:#666}
 .grid-dokumentasi img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* V10: tombol Edit + Hapus data anak berdampingan, enak diketuk di HP */
+.aksi-murid{display:flex;gap:8px;flex-wrap:wrap}
+.aksi-murid .sekunder{padding:9px 13px;white-space:nowrap}
+.aksi-murid .hapus-murid{color:#b42318;border-color:#f0b8b2;background:#fff5f4}
+.aksi-murid .hapus-murid:disabled{opacity:.6}

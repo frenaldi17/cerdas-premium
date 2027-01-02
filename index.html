@@ -483,7 +483,8 @@
             <option value="Kelas Ceri">🍒 Kelas Ceri</option>
             <option value="Kelas Anggur">🍇 Kelas Anggur</option></select></label>
           <label>Nama wali (boleh kosong)<input id="muridWali" type="text" placeholder="Nama orang tua/wali"></label></div>
-          <label>No. WhatsApp wali (boleh kosong)<input id="muridWa" type="text" inputmode="tel" placeholder="mis. 08xxxxxxxxxx"></label>
+          <label>No. WhatsApp orang tua/wali (opsional — boleh dikosongkan)<input id="muridWa" type="text" inputmode="tel" autocomplete="tel" placeholder="Boleh dikosongkan dulu, mis. 08xxxxxxxxxx"></label>
+          <p class="catatan">Nomor WA orang tua sekarang <b>opsional</b>: data anak tetap bisa disimpan tanpa nomor WA. Nanti kalau nomornya sudah ada, tinggal isi lewat tombol ✏️ Edit. Selama kosong, tombol Kirim WA ke Orang Tua tidak ditampilkan.</p>
           <label class="centang"><input type="checkbox" id="muridAktif" checked> Murid aktif</label>
           <div class="baris-tombol">
             <button id="btnSimpanMurid" class="utama" type="button">➕ Tambah Murid</button>
