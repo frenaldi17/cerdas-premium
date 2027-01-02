@@ -133,6 +133,7 @@
       <button data-portal="kelas" type="button">🧒 Portal Kelas</button>
       <button data-portal="arsip" type="button">🗂️ Manajemen Arsip</button>
       <button data-portal="admin" type="button">⚙️ Portal Admin</button>
+      <button data-portal="profil" type="button">👤 Profil</button>
     </nav>
   </aside>
 
@@ -176,6 +177,7 @@
         <button data-buka="kelas" type="button">🧒<strong>Portal Kelas</strong><span>QR anak dan WA orang tua</span></button>
         <button data-buka="arsip" type="button">🗂️<strong>Manajemen Arsip</strong><span>Surat dan rekap</span></button>
         <button data-buka="admin" type="button">⚙️<strong>Portal Admin</strong><span>Dashboard dan pengaturan</span></button>
+        <button data-buka="profil" type="button">👤<strong>Profil</strong><span>Data diri dan arsip kepegawaian</span></button>
       </div></div>
       <div class="ombak-emas ombak-bawah" aria-hidden="true"><i></i><i></i><i></i></div>
     </section>
@@ -562,6 +564,131 @@
         </div>
       </div>
     </section>
+
+    <!-- Profil (paling bawah, semua user) -->
+    <section id="halaman-profil" class="halaman tersembunyi">
+      <div class="baris-tombol"><button id="btnKembaliProfil" class="btn-kembali-awal garis-neon" type="button">⬅ Kembali</button></div>
+      <div id="profilPilihPanel" class="panel tersembunyi">
+        <h3>🗂️ Arsip Kepegawaian</h3>
+        <p class="catatan">Kepala Sekolah dan Admin Aplikasi bisa melihat arsip kepegawaian semua guru. Guru hanya bisa melihat profilnya sendiri.</p>
+        <label>Lihat profil siapa?<select id="profilPilih"></select></label>
+      </div>
+      <div class="panel profil-kepala">
+        <div id="profilInisial" class="profil-inisial" aria-hidden="true">?</div>
+        <div class="profil-kepala-teks">
+          <h3 id="profilNamaTampil">Profil</h3>
+          <p class="catatan" id="profilJabatanTampil"></p>
+          <div class="profil-chip-baris">
+            <span class="pill" id="profilKelasChip"></span>
+            <span class="pill profil-chip-emas" id="profilMasaChip">Masa kerja otomatis</span>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>👤 Data Diri &amp; Kepegawaian</h3>
+        <div class="row">
+          <label>Nama lengkap + gelar<input id="profilNama" type="text" readonly></label>
+          <label>Jabatan<input id="profilJabatan" type="text" readonly></label>
+          <label>Kelas pegangan<input id="profilKelas" type="text" readonly></label>
+        </div>
+        <div class="row">
+          <label>Tempat lahir<input id="profilTempatLahir" type="text" maxlength="80" placeholder="mis. Tasikmalaya"></label>
+          <label>Tanggal lahir<input id="profilTanggalLahir" type="date"></label>
+          <label>Agama<select id="profilAgama">
+            <option value="">Belum diisi</option><option>Islam</option><option>Kristen</option>
+            <option>Katolik</option><option>Hindu</option><option>Buddha</option><option>Konghucu</option>
+          </select></label>
+        </div>
+        <p class="catatan" id="profilUmur"></p>
+        <div class="row">
+          <label>Status nikah<select id="profilStatusNikah">
+            <option value="">Belum diisi</option><option>Menikah</option>
+            <option>Belum menikah</option><option>Janda/Duda</option>
+          </select></label>
+          <label>Golongan darah<select id="profilGolDarah">
+            <option value="">Belum diisi</option><option>A</option><option>B</option>
+            <option>AB</option><option>O</option>
+          </select></label>
+          <label>Pendidikan terakhir<input id="profilPendidikan" type="text" maxlength="80" placeholder="mis. S1 PGSD"></label>
+        </div>
+        <div class="row">
+          <label>NIP<input id="profilNip" type="text" inputmode="numeric" maxlength="25" placeholder="Kosongkan bila tidak punya NIP"></label>
+          <label>NUPTK<input id="profilNuptk" type="text" inputmode="numeric" maxlength="25" placeholder="Opsional, hanya yang sudah punya"></label>
+          <label id="profilPangkatWrap" class="tersembunyi">⭐ Pangkat / Golongan — khusus Kepala Sekolah
+            <input id="profilPangkat" type="text" maxlength="60" placeholder="mis. Pembina / IV/a"></label>
+        </div>
+        <div class="row">
+          <label>Status kepegawaian<select id="profilStatusPegawai">
+            <option value="">Belum diisi</option><option>PNS</option><option>PPPK</option>
+            <option>Guru Tetap Yayasan</option><option>Honorer</option>
+          </select></label>
+          <label>Tanggal mulai kerja di TK ini<input id="profilMulaiKerja" type="date"></label>
+          <label>Masa kerja (otomatis)<input id="profilMasaKerja" type="text" readonly placeholder="Isi tanggal mulai kerja dulu"></label>
+        </div>
+        <p class="catatan">Masa kerja dihitung sendiri dari tanggal mulai kerja, tidak diisi manual.</p>
+      </div>
+      <div class="panel">
+        <h3>📞 Kontak &amp; Darurat</h3>
+        <label>Alamat rumah<textarea id="profilAlamat" rows="2" maxlength="300" placeholder="Alamat rumah"></textarea></label>
+        <div class="row">
+          <label>No. HP / WhatsApp<input id="profilHp" type="tel" maxlength="20" placeholder="08xxxxxxxxxx"></label>
+          <label>Email<input id="profilEmail" type="email" maxlength="100" placeholder="nama@email.com"></label>
+        </div>
+        <div class="row">
+          <label>Kontak darurat (nama + hubungan)<input id="profilKontakDarurat" type="text" maxlength="100" placeholder="mis. Suami / Istri / Orang tua"></label>
+          <label>No. HP kontak darurat<input id="profilHpDarurat" type="tel" maxlength="20" placeholder="08xxxxxxxxxx"></label>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>📎 Upload Dokumen Arsip Kepegawaian</h3>
+        <p class="catatan">Semua file wajib <b>di bawah 1 MB</b>. Kalau 1 MB atau lebih, file ditolak dan harus dikecilkan dulu.
+        Dokumen hanya bisa dilihat pemilik profil, Kepala Sekolah, dan Admin Aplikasi.</p>
+        <div class="profil-dok-grid">
+          <div class="profil-dok">
+            <strong>🪪 Upload KTP</strong><span>JPG / PNG / PDF · &lt; 1 MB</span>
+            <p class="profil-dok-status" id="profilDokStatus-ktp">Belum ada file KTP.</p>
+            <div class="baris-tombol">
+              <label class="sekunder tombol-file profil-dok-btn">Pilih File<input id="profilDokFile-ktp" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" hidden></label>
+              <button class="sekunder tersembunyi" id="profilDokLihat-ktp" type="button">👁️ Lihat</button>
+            </div>
+          </div>
+          <div class="profil-dok">
+            <strong>👨‍👩‍👧 Upload KK</strong><span>JPG / PNG / PDF · &lt; 1 MB</span>
+            <p class="profil-dok-status" id="profilDokStatus-kk">Belum ada file KK.</p>
+            <div class="baris-tombol">
+              <label class="sekunder tombol-file profil-dok-btn">Pilih File<input id="profilDokFile-kk" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" hidden></label>
+              <button class="sekunder tersembunyi" id="profilDokLihat-kk" type="button">👁️ Lihat</button>
+            </div>
+          </div>
+          <div class="profil-dok">
+            <strong>📸 Upload Foto Latar Merah</strong><span>JPG / PNG · wajah jelas, dada ke atas · &lt; 1 MB</span>
+            <p class="profil-dok-status" id="profilDokStatus-foto">Belum ada foto latar merah.</p>
+            <div class="baris-tombol">
+              <label class="sekunder tombol-file profil-dok-btn">Pilih File<input id="profilDokFile-foto" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden></label>
+              <button class="sekunder tersembunyi" id="profilDokLihat-foto" type="button">👁️ Lihat</button>
+            </div>
+          </div>
+          <div class="profil-dok">
+            <strong>📜 Upload SK Yayasan</strong><span>PDF / JPG / PNG · &lt; 1 MB</span>
+            <p class="profil-dok-status" id="profilDokStatus-sk">Belum ada file SK Yayasan.</p>
+            <div class="baris-tombol">
+              <label class="sekunder tombol-file profil-dok-btn">Pilih File<input id="profilDokFile-sk" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" hidden></label>
+              <button class="sekunder tersembunyi" id="profilDokLihat-sk" type="button">👁️ Lihat</button>
+            </div>
+          </div>
+        </div>
+        <p id="profilDokPesan" class="msg" role="status"></p>
+      </div>
+      <div class="panel" id="profilAkunPanel">
+        <h3>🔐 Akun CERDAS</h3>
+        <div class="baris-antar">
+          <div><strong>🔑 Ganti PIN Saya</strong><p class="catatan">PIN pribadi untuk masuk CERDAS. PIN lama langsung tidak berlaku sesudah diganti.</p></div>
+          <button id="btnProfilGantiPin" class="sekunder" type="button">Ganti PIN ›</button>
+        </div>
+      </div>
+      <button id="btnSimpanProfil" class="btn btn-masuk besar" type="button">💾 Simpan Profil</button>
+      <p id="profilPesan" class="msg" role="status"></p>
+    </section>
   </section>
 </div>
 
@@ -714,7 +841,7 @@ function keluarSekarang(e){
   var awal=document.getElementById('awal');if(awal){awal.classList.remove('tersembunyi','animasi-awal');void awal.offsetWidth;awal.classList.add('animasi-awal');}
 }
 </script>
-<script src="config.js?v=20261231-asisten-panduan-hp-v8"></script>
-<script src="app.js?v=20261231-asisten-panduan-hp-v8"></script>
+<script src="config.js?v=20270102-profil-v16"></script>
+<script src="app.js?v=20270102-profil-v16"></script>
 </body>
 </html>

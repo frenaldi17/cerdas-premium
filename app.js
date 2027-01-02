@@ -544,6 +544,7 @@ function keluar() {
     fotoDataUrl = ''; fotoMentah = null; posisi = null;
     arsipRows = []; muridRows = []; guruRows = []; pilihanAnak = [];
     rekapGuruData = null; rekapMuridData = null; chatSibuk = false;
+    profilData = null; profilTargetId = '';
     $('fotoSelfie').removeAttribute('src');
     $('fotoSelfie').classList.add('tersembunyi');
     $('chatIsi').innerHTML = ''; $('chatInput').value = '';
@@ -563,7 +564,7 @@ window.__cerdasKeluar = keluar;
 
 function bukaPortal(nama, tanpaTransisi) {
   if (!sesi) { $('aplikasi').classList.add('tersembunyi'); $('serverPusat').classList.add('tersembunyi'); $('pembuka').classList.add('tersembunyi'); tampilkanAwal('mundur'); return; }
-  const urutanPortal = ['beranda','guru','kelas','arsip','admin'];
+  const urutanPortal = ['beranda','guru','kelas','arsip','admin','profil'];
   const arahPortal = urutanPortal.indexOf(nama) < urutanPortal.indexOf(halaman) ? 'mundur' : 'maju';
   const portalBerubah = nama !== halaman;
   const peran = (sesi && sesi.identitas.peran) || {};
@@ -571,7 +572,7 @@ function bukaPortal(nama, tanpaTransisi) {
       (nama === 'guru' && !peran.guru) || (nama === 'kelas' && !peran.kelas)) nama = 'beranda';
   halaman = nama;
   sessionStorage.setItem('CERDAS_PREMIUM_HALAMAN', nama);
-  ['beranda','guru','kelas','arsip','admin'].forEach(p =>
+  ['beranda','guru','kelas','arsip','admin','profil'].forEach(p =>
     $('halaman-' + p).classList.toggle('tersembunyi', p !== nama));
   /* V4: tepat SATU tab aktif sesuai panel yang tampil. Semua tab
      dimatikan dulu, baru tab panel ini dinyalakan; fokus sisa
@@ -583,7 +584,7 @@ function bukaPortal(nama, tanpaTransisi) {
     else { b.removeAttribute('aria-current'); if (document.activeElement === b) b.blur(); }
   });
   $('judulHalaman').textContent = { beranda: 'Beranda', guru: 'Portal Guru', kelas: 'Portal Kelas',
-    arsip: 'Manajemen Arsip', admin: 'Portal Admin' }[nama];
+    arsip: 'Manajemen Arsip', admin: 'Portal Admin', profil: 'Profil' }[nama];
   pesan('pesan', '', true);
   ['kotakPanduan','kotakAsisten','kotakLonceng'].forEach(id => $(id).classList.add('tersembunyi'));
   if (nama !== 'guru') pesan('absenPesan', '', true);
@@ -593,6 +594,7 @@ function bukaPortal(nama, tanpaTransisi) {
   if (nama === 'kelas') muatKelas();
   if (nama === 'arsip') muatArsip();
   if (nama === 'admin') muatAdmin();
+  if (nama === 'profil') muatProfil();
   if (!tanpaTransisi && portalBerubah) transisiMasuk($('halaman-' + nama), arahPortal);
   window.scrollTo(0, 0);
 }
@@ -2704,6 +2706,211 @@ $('btnTesAI').onclick = async () => {
   } catch (e) { pesan('adminPesan', e.message, false); }
 };
 
+/* ===== Profil & Arsip Kepegawaian (V16) =====
+   Menu Profil paling bawah untuk semua user. Guru hanya profil
+   sendiri; Kepala Sekolah dan Admin Aplikasi bisa melihat arsip
+   semua guru (dicek ulang di server). Upload KTP/KK/foto latar
+   merah/SK Yayasan wajib di bawah 1 MB. */
+let profilData = null, profilTargetId = '';
+const PROFIL_DOK = { ktp: 'KTP', kk: 'KK', foto: 'Foto Latar Merah', sk: 'SK Yayasan' };
+function hitungSelisihTanggal(dariStr) {
+  if (!dariStr) return '';
+  const dari = new Date(dariStr + 'T00:00:00');
+  if (isNaN(dari)) return '';
+  const kini = new Date();
+  let tahun = kini.getFullYear() - dari.getFullYear();
+  let bulan = kini.getMonth() - dari.getMonth();
+  if (kini.getDate() < dari.getDate()) bulan--;
+  if (bulan < 0) { tahun--; bulan += 12; }
+  if (tahun < 0) return '';
+  if (tahun === 0 && bulan === 0) return 'kurang dari 1 bulan';
+  return (tahun ? tahun + ' tahun' : '') + (tahun && bulan ? ' ' : '') + (bulan ? bulan + ' bulan' : '');
+}
+function perbaruiMasaKerjaProfil() {
+  const masa = hitungSelisihTanggal($('profilMulaiKerja').value);
+  $('profilMasaKerja').value = masa || '';
+  $('profilMasaChip').textContent = masa ? 'Masa kerja: ' + masa : 'Masa kerja otomatis';
+  const umur = hitungSelisihTanggal($('profilTanggalLahir').value);
+  $('profilUmur').textContent = umur ? 'Umur: ' + umur + ' (otomatis dari tanggal lahir).' : '';
+}
+function ukuranFileTeks(n) {
+  n = Number(n) || 0;
+  if (n < 1024) return n + ' byte';
+  if (n < 1024 * 1024) return Math.round(n / 1024) + ' KB';
+  return (n / (1024 * 1024)).toFixed(2) + ' MB';
+}
+function gambarDokumenProfil() {
+  const dok = (profilData && profilData.dokumen) || {};
+  Object.keys(PROFIL_DOK).forEach(jenis => {
+    const d = dok[jenis] || {};
+    const status = $('profilDokStatus-' + jenis);
+    status.textContent = d.ada
+      ? '✅ ' + (d.nama || PROFIL_DOK[jenis]) + ' · ' + ukuranFileTeks(d.ukuran) +
+        (d.diperbarui ? ' · ' + d.diperbarui : '')
+      : 'Belum ada file ' + PROFIL_DOK[jenis] + '.';
+    status.classList.toggle('profil-dok-ada', !!d.ada);
+    $('profilDokLihat-' + jenis).classList.toggle('tersembunyi', !d.ada);
+  });
+}
+function gambarProfil(d) {
+  profilData = d;
+  profilTargetId = d.idTarget || '';
+  const p = d.profil || {};
+  $('profilNamaTampil').textContent = p.nama || 'Profil';
+  $('profilJabatanTampil').textContent = p.jabatan || '';
+  $('profilInisial').textContent = String(p.nama || '?').split(/\s+/).filter(Boolean)
+    .slice(0, 2).map(k => k[0].toUpperCase()).join('') || '?';
+  const kelas = p.kelasPegangan || '';
+  $('profilKelasChip').textContent = kelas === 'Semua kelas' ? '👑 Semua Kelas'
+    : kelas ? ({ 'Kelas Semangka': '🍉 ', 'Kelas Ceri': '🍒 ', 'Kelas Anggur': '🍇 ' }[kelas] || '') + kelas
+    : 'Kelas belum diatur';
+  $('profilNama').value = p.nama || '';
+  $('profilJabatan').value = p.jabatan || '';
+  $('profilKelas').value = kelas || 'Belum diatur';
+  $('profilTempatLahir').value = p.tempatLahir || '';
+  $('profilTanggalLahir').value = p.tanggalLahir || '';
+  $('profilAgama').value = p.agama || '';
+  $('profilStatusNikah').value = p.statusNikah || '';
+  $('profilGolDarah').value = p.golonganDarah || '';
+  $('profilPendidikan').value = p.pendidikan || '';
+  $('profilNip').value = p.nip || '';
+  $('profilNuptk').value = p.nuptk || '';
+  $('profilPangkatWrap').classList.toggle('tersembunyi', !p.kepalaSekolah);
+  $('profilPangkat').value = p.kepalaSekolah ? (p.pangkatGolongan || '') : '';
+  $('profilStatusPegawai').value = p.statusKepegawaian || '';
+  $('profilMulaiKerja').value = p.tanggalMulaiKerja || '';
+  $('profilAlamat').value = p.alamat || '';
+  $('profilHp').value = p.hp || '';
+  $('profilEmail').value = p.email || '';
+  $('profilKontakDarurat').value = p.kontakDarurat || '';
+  $('profilHpDarurat').value = p.hpDarurat || '';
+  const bisaSemua = !!d.bisaLihatSemua;
+  $('profilPilihPanel').classList.toggle('tersembunyi', !bisaSemua);
+  if (bisaSemua && Array.isArray(d.daftarProfil)) {
+    $('profilPilih').innerHTML = d.daftarProfil.map(x =>
+      '<option value="' + esc(x.id) + '">' + esc(x.nama) +
+      (x.jabatan ? ' — ' + esc(x.jabatan) : '') + '</option>').join('');
+    $('profilPilih').value = profilTargetId;
+  }
+  /* Ganti PIN hanya untuk profil sendiri dan bukan Admin Aplikasi. */
+  const milikSendiri = sesi && profilTargetId === sesi.identitas.id;
+  $('profilAkunPanel').classList.toggle('tersembunyi',
+    !(milikSendiri && !(sesi && sesi.identitas.adminAplikasi)));
+  gambarDokumenProfil();
+  perbaruiMasaKerjaProfil();
+}
+async function muatProfil(idTarget) {
+  try {
+    const d = await api('profil.data', { idTarget: idTarget || profilTargetId || '' });
+    if (!sesi || halaman !== 'profil') return;
+    gambarProfil(d);
+    pesan('profilPesan', '', true);
+  } catch (e) { pesan('profilPesan', e.message, false); }
+}
+$('btnKembaliProfil').onclick = () => bukaPortal('beranda');
+$('profilPilih').onchange = e => muatProfil(e.target.value);
+$('profilMulaiKerja').addEventListener('change', perbaruiMasaKerjaProfil);
+$('profilTanggalLahir').addEventListener('change', perbaruiMasaKerjaProfil);
+$('btnProfilGantiPin').onclick = () => {
+  bukaPortal('guru');
+  const tab = document.querySelector('[data-guru="akun"]');
+  if (tab) tab.click();
+};
+$('btnSimpanProfil').onclick = async () => {
+  const tombol = $('btnSimpanProfil');
+  tombol.disabled = true;
+  try {
+    const d = await api('profil.simpan', { idTarget: profilTargetId, profil: {
+      tempatLahir: $('profilTempatLahir').value.trim(),
+      tanggalLahir: $('profilTanggalLahir').value,
+      agama: $('profilAgama').value,
+      statusNikah: $('profilStatusNikah').value,
+      golonganDarah: $('profilGolDarah').value,
+      pendidikan: $('profilPendidikan').value.trim(),
+      nip: $('profilNip').value.trim(),
+      nuptk: $('profilNuptk').value.trim(),
+      pangkatGolongan: $('profilPangkat').value.trim(),
+      statusKepegawaian: $('profilStatusPegawai').value,
+      tanggalMulaiKerja: $('profilMulaiKerja').value,
+      alamat: $('profilAlamat').value.trim(),
+      hp: $('profilHp').value.trim(),
+      email: $('profilEmail').value.trim(),
+      kontakDarurat: $('profilKontakDarurat').value.trim(),
+      hpDarurat: $('profilHpDarurat').value.trim()
+    } });
+    gambarProfil(d);
+    pesan('profilPesan', 'Profil tersimpan. Terima kasih!', true);
+  } catch (e) { pesan('profilPesan', e.message, false); }
+  tombol.disabled = false;
+};
+function bacaFileBase64(file) {
+  return new Promise((selesai, gagal) => {
+    const r = new FileReader();
+    r.onload = () => selesai(String(r.result || '').split(',')[1] || '');
+    r.onerror = () => gagal(new Error('File tidak bisa dibaca. Coba file lain ya.'));
+    r.readAsDataURL(file);
+  });
+}
+async function uploadDokumenProfil(jenis, file) {
+  if (!file) return;
+  const label = PROFIL_DOK[jenis];
+  if (file.size >= 1024 * 1024) {
+    pesan('profilDokPesan', 'File ' + label + ' ditolak: ukurannya ' + ukuranFileTeks(file.size) +
+      ', wajib di bawah 1 MB. Kecilkan dulu ya.', false);
+    return;
+  }
+  const mimeOk = jenis === 'foto'
+    ? ['image/jpeg', 'image/png']
+    : ['image/jpeg', 'image/png', 'application/pdf'];
+  if (mimeOk.indexOf(file.type) < 0) {
+    pesan('profilDokPesan', 'Format file ' + label + ' tidak diterima. Pakai ' +
+      (jenis === 'foto' ? 'JPG atau PNG.' : 'JPG, PNG, atau PDF.'), false);
+    return;
+  }
+  if (jenis === 'foto') {
+    const merah = await new Promise(selesai => {
+      const img = new Image();
+      img.onload = () => { const ok = latarMerah(img); URL.revokeObjectURL(img.src); selesai(ok); };
+      img.onerror = () => selesai(false);
+      img.src = URL.createObjectURL(file);
+    });
+    if (!merah) {
+      pesan('profilDokPesan', 'Foto ditolak: latar belakangnya bukan merah polos. Pakai foto resmi berlatar merah ya.', false);
+      return;
+    }
+  }
+  pesan('profilDokPesan', 'Mengunggah ' + label + '…', true);
+  try {
+    const base64 = await bacaFileBase64(file);
+    const d = await api('profil.dokumenUpload', { idTarget: profilTargetId, jenis,
+      namaFile: file.name, mime: file.type, base64 });
+    gambarProfil(d);
+    pesan('profilDokPesan', label + ' tersimpan di arsip kepegawaian.', true);
+  } catch (e) { pesan('profilDokPesan', e.message, false); }
+}
+Object.keys(PROFIL_DOK).forEach(jenis => {
+  $('profilDokFile-' + jenis).onchange = e => {
+    uploadDokumenProfil(jenis, e.target.files[0]);
+    e.target.value = '';
+  };
+  $('profilDokLihat-' + jenis).onclick = async () => {
+    pesan('profilDokPesan', 'Membuka ' + PROFIL_DOK[jenis] + '…', true);
+    try {
+      const d = await api('profil.dokumenLihat', { idTarget: profilTargetId, jenis });
+      const biner = atob(d.base64 || '');
+      const bytes = new Uint8Array(biner.length);
+      for (let i = 0; i < biner.length; i++) bytes[i] = biner.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: d.mime || 'application/octet-stream' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = d.namaFile || (PROFIL_DOK[jenis] + '.pdf');
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      pesan('profilDokPesan', PROFIL_DOK[jenis] + ' dibuka/diunduh.', true);
+    } catch (e) { pesan('profilDokPesan', e.message, false); }
+  };
+});
+
+
 /* ===== Panduan ===== */
 const PANDUAN = [
   ['📸','Absen Selfie Guru','Portal Guru → Absen Masuk/Pulang → Buka Kamera Selfie → Jepret Selfie → Kirim Absen. Selfie wajib kamera live, GPS harus di area sekolah, foto bertimemark bisa diunduh.',
@@ -2724,6 +2931,8 @@ const PANDUAN = [
     ['Masuk Portal Guru, buka PIN & Foto Resmi.','Isi PIN baru angka 4 sampai 8 digit, ulangi sekali lagi.','Simpan, sesudah itu login memakai PIN baru.','Upload foto resmi latar belakang merah polos.','Wajah menghadap kamera, jelas dari dada ke atas, tanpa masker.']],
   ['🚪','Masuk, Keluar & Refresh','Halaman awal → Lanjutkan → pilih nama → PIN → Masuk. Keluar selalu kembali halaman awal dan wajib login lagi. Refresh tetap di menu yang sama.',
     ['Di Server Pusat ketuk TK BKOW Purwaasih.','Di layar pembuka ketuk Masuk CERDAS.','Di halaman awal ketuk Lanjutkan.','Pilih nama, masukkan PIN, ketuk Masuk.','Keluar selalu kembali halaman awal dan wajib login lagi.','Refresh tetap di menu yang sama, tidak login lagi.']],
+  ['👤','Profil & Arsip Kepegawaian','Menu Profil paling bawah untuk semua user. Isi data diri dan kepegawaian, status kepegawaian dipilih dari list, masa kerja terhitung otomatis dari tanggal mulai kerja. Upload KTP, KK, foto latar merah, dan SK Yayasan, semuanya wajib di bawah 1 MB. Pangkat/golongan hanya untuk Kepala Sekolah.',
+    ['Ketuk menu Profil paling bawah.','Isi data diri, kepegawaian, dan kontak. Status kepegawaian dipilih dari list.','Masa kerja muncul otomatis sesudah tanggal mulai kerja diisi.','Upload KTP, KK, foto latar merah, dan SK Yayasan, tiap file di bawah 1 MB.','Ketuk Simpan Profil. Dokumen hanya bisa dilihat pemilik profil, Kepala Sekolah, dan Admin Aplikasi.','Tombol ⬅ Kembali di atas Profil untuk balik ke Beranda.']],
   ['🤖','Asisten CERDAS','Tombol Asisten CERDAS kanan bawah untuk bertanya. Panduan ini di kiri bawah, lonceng pengingat di kanan atas.',
     ['Ketuk tombol Asisten CERDAS di kanan bawah.','Tulis pertanyaan, misalnya absensi hari ini.','Ketuk kirim dan tunggu titik-titik berjalan.','Jawaban muncul di panel Asisten.','Tutup panel dengan tombol X di kanan atas.']]
 ];
