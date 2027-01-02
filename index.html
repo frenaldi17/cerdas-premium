@@ -276,7 +276,7 @@
             <button id="btnScanKamera" class="utama" type="button">📷 Pindai dengan Kamera</button>
           </div>
           <div class="row">
-            <label>Atau ketik kode kartu<input id="kodeManualInput" type="text" placeholder="mis. M001"></label>
+            <label>Atau ketik kode kartu<input id="kodeManualInput" type="text" placeholder="mis. SMK001 / CRI001 / ANG001"></label>
             <button id="btnKodeManual" class="sekunder" type="button">📨 Kirim</button>
           </div>
           <p id="kelasPesan" class="msg" role="status"></p>
@@ -474,7 +474,11 @@
       </div>
 
       <div data-admin-panel="murid" class="tersembunyi">
-        <div class="panel"><h3>🔳 Data Murid &amp; Barcode</h3><div id="muridList" class="scroll">Memuat…</div></div>
+        <div class="panel"><h3>🔳 Data Murid &amp; Barcode</h3>
+          <p class="catatan">Kode QR anak otomatis per kelas: <b>🍉 Semangka SMK001, SMK002, …</b> · <b>🍒 Ceri CRI001, CRI002, …</b> · <b>🍇 Anggur ANG001, ANG002, …</b> Anak baru langsung dapat nomor urut berikutnya di kelasnya.</p>
+          <div class="baris-tombol"><button id="btnKodeKelasMurid" class="sekunder" type="button">🔄 Rapikan Kode Anak Lama per Kelas</button></div>
+          <p class="catatan">Tombol rapikan hanya untuk data lama yang kodenya belum SMK/CRI/ANG. Kode yang sudah benar tidak diubah, riwayat absensi lama tetap nyambung.</p>
+          <div id="muridList" class="scroll">Memuat…</div></div>
         <div class="panel">
           <h4 id="muridFormJudul">Tambah Murid</h4>
           <label>Nama anak<input id="muridNama" type="text" placeholder="Nama lengkap anak"></label>
@@ -484,6 +488,7 @@
             <option value="Kelas Anggur">🍇 Kelas Anggur</option></select></label>
           <label>Nama wali (boleh kosong)<input id="muridWali" type="text" placeholder="Nama orang tua/wali"></label></div>
           <label>No. WhatsApp orang tua/wali (opsional — boleh dikosongkan)<input id="muridWa" type="text" inputmode="tel" autocomplete="tel" placeholder="Boleh dikosongkan dulu, mis. 08xxxxxxxxxx"></label>
+          <p class="catatan">Kode QR dibuat otomatis dari kelasnya: Semangka <b>SMK</b>, Ceri <b>CRI</b>, Anggur <b>ANG</b>, lalu nomor urut 001, 002, dan seterusnya.</p>
           <p class="catatan">Nomor WA orang tua sekarang <b>opsional</b>: data anak tetap bisa disimpan tanpa nomor WA. Nanti kalau nomornya sudah ada, tinggal isi lewat tombol ✏️ Edit. Selama kosong, tombol Kirim WA ke Orang Tua tidak ditampilkan.</p>
           <label class="centang"><input type="checkbox" id="muridAktif" checked> Murid aktif</label>
           <div class="baris-tombol">

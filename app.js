@@ -2411,6 +2411,11 @@ async function muatMuridAdmin() {
   tampilSkeleton('muridList', skeletonDaftar(6));
   try {
     muridRows = await api('admin.muridList', {});
+    const urutKelas = { 'Kelas Semangka': 1, 'Kelas Ceri': 2, 'Kelas Anggur': 3 };
+    muridRows.sort((a, b) =>
+      ((urutKelas[a.kelas] || 9) - (urutKelas[b.kelas] || 9)) ||
+      (Number(String(a.id).replace(/\D/g, '')) - Number(String(b.id).replace(/\D/g, ''))) ||
+      String(a.nama).localeCompare(String(b.nama)));
     $('muridList').innerHTML = muridRows.length
       ? '<table><thead><tr><th>ID</th><th>Nama Anak</th><th>Kelas</th><th>Wali</th><th>WA Wali</th><th>Aktif</th><th>Aksi</th></tr></thead><tbody>' +
         muridRows.map((m, i) => '<tr><td>' + esc(m.id) + '</td><td><b>' + esc(m.nama) +
@@ -2457,6 +2462,30 @@ async function muatMuridAdmin() {
     });
   } catch (e) { pesan('adminPesan', e.message, false); }
 }
+$('btnKodeKelasMurid').onclick = async () => {
+  const yakin = confirm('Rapikan kode QR anak lama per kelas?\n\n' +
+    '🍉 Semangka menjadi SMK001, SMK002, ...\n' +
+    '🍒 Ceri menjadi CRI001, CRI002, ...\n' +
+    '🍇 Anggur menjadi ANG001, ANG002, ...\n\n' +
+    'Kode yang sudah benar tidak diubah. Kartu lama yang kodenya berubah ' +
+    'harus dicetak ulang. Riwayat absensi lama tetap nyambung.\n\n' +
+    'Klik OK untuk merapikan, Batal untuk membatalkan.');
+  if (!yakin) return;
+  const btn = $('btnKodeKelasMurid');
+  btn.disabled = true;
+  const teksAwal = btn.textContent;
+  btn.textContent = '⏳ Merapikan kode…';
+  try {
+    const hasil = await api('admin.muridKodeKelas', {});
+    pesan('adminPesan', (hasil && hasil.pesan) || 'Kode anak sudah dirapikan per kelas.', true);
+    muatMuridAdmin();
+  } catch (e) {
+    pesan('adminPesan', e.message, false);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = teksAwal;
+  }
+};
 $('btnBatalMurid').onclick = () => {
   editMuridId = ''; $('muridNama').value = ''; $('muridWali').value = ''; $('muridWa').value = '';
   $('muridFormJudul').textContent = 'Tambah Murid';
@@ -2470,6 +2499,9 @@ $('btnSimpanMurid').onclick = async () => {
       wali: $('muridWali').value.trim(), waWali: $('muridWa').value.trim(),
       aktif: $('muridAktif').checked } });
     pesan('adminPesan', 'Data murid tersimpan (' + hasil.id + ').' +
+      (hasil.kodeBerubah && hasil.idLama
+        ? ' Kode QR berubah dari ' + hasil.idLama + ' menjadi ' + hasil.id +
+          ', cetak ulang kartunya ya.' : '') +
       ($('muridWa').value.trim() ? ''
         : ' Nomor WA orang tua masih kosong (opsional) — bisa diisi nanti lewat Edit.'), true);
     $('btnBatalMurid').click();
@@ -2637,8 +2669,8 @@ $('btnTesAI').onclick = async () => {
 const PANDUAN = [
   ['📸','Absen Selfie Guru','Portal Guru → Absen Masuk/Pulang → Buka Kamera Selfie → Jepret Selfie → Kirim Absen. Selfie wajib kamera live, GPS harus di area sekolah, foto bertimemark bisa diunduh.',
     ['Masuk Portal Guru, pilih Absen Masuk atau Absen Pulang.','Ketuk Buka Kamera Selfie, izinkan kamera dan GPS.','Posisikan wajah di kamera live, lalu ketuk Jepret Selfie.','Periksa foto bertimemark dan keterangan jarak GPS.','Ketuk Kirim Absen. Foto bisa diunduh atau diambil ulang sebelum dikirim.']],
-  ['🔳','QR Anak Datang & Pulang','Portal Kelas → pilih kelas Semangka/Ceri/Anggur → Anak Datang atau Anak Pulang → Pindai QR. Nama anak muncul, HP getar dan bip. Anak beda kelas ditolak.',
-    ['Masuk Portal Kelas, pilih kelas Semangka, Ceri, atau Anggur.','Pilih mode Anak Datang atau Anak Pulang.','Isi nama penjemput bila anak pulang, boleh dikosongkan.','Ketuk Pindai QR dan arahkan kamera ke kartu anak.','Nama anak muncul, HP getar dan bip. Anak beda kelas ditolak.']],
+  ['🔳','QR Anak Datang & Pulang','Portal Kelas → pilih kelas Semangka/Ceri/Anggur → Anak Datang atau Anak Pulang → Pindai QR. Kode kartu per kelas: Semangka SMK001, Ceri CRI001, Anggur ANG001, nomornya urut di kelas masing-masing. Nama anak muncul, HP getar dan bip. Anak beda kelas ditolak.',
+    ['Masuk Portal Kelas, pilih kelas Semangka, Ceri, atau Anggur.','Pilih mode Anak Datang atau Anak Pulang.','Isi nama penjemput bila anak pulang, boleh dikosongkan.','Ketuk Pindai QR dan arahkan kamera ke kartu anak. Kode Semangka diawali SMK, Ceri CRI, Anggur ANG.','Nama anak muncul, HP getar dan bip. Anak beda kelas ditolak.']],
   ['💬','WA Orang Tua','Nomor WA orang tua opsional, boleh dikosongkan dulu saat input data anak. Kalau nomornya sudah diisi, sesudah QR anak tercatat tombol Kirim WA ke Orang Tua muncul. Ketuk tombol hijau, WhatsApp terbuka dengan pesan siap, lalu ketuk kirim di WhatsApp. Selama nomornya kosong, tombol WA tidak ditampilkan.',
     ['Pindai QR anak sampai namanya muncul dan tercatat.','Ketuk tombol hijau Kirim WA ke Orang Tua.','WhatsApp terbuka dengan pesan yang sudah terisi.','Periksa nama anak dan isi pesan.','Ketuk kirim di WhatsApp.']],
   ['📝','Pengajuan Izin Guru & Anak','Guru: Portal Guru → Pengajuan → jenis, tanggal, alasan → Kirim. Anak: orang tua izin lewat WA, guru catat di Portal Kelas → Pengajuan Izin Anak, kelas terisi otomatis terkunci.',
