@@ -1023,3 +1023,20 @@ body.kamera-terbuka>*:not(.layar-kamera) *{animation-play-state:paused!important
   #btnAsisten{right:9px;padding:4px}
   #btnAsisten img{width:46px;height:46px}
 }
+
+/* Jenis Surat V9: kotak kecil pilihan surat + berita acara */
+.jenis-surat-wrap{margin:12px 0}
+.jenis-surat-btn{background:#fff;border:1px solid var(--garis);border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
+.jenis-surat-list{display:grid;gap:4px;margin-top:6px;max-width:340px;background:#fff;border:1px solid var(--garis);border-radius:12px;padding:6px}
+.jenis-surat-list button{background:none;border:0;text-align:left;padding:9px 10px;border-radius:8px;font-weight:600;cursor:pointer}
+.jenis-surat-list button:hover,.jenis-surat-list button.aktif{background:var(--teal-soft,#e6f2ef)}
+.halaman-berita{margin-bottom:28px}
+.judul-berita{text-align:center;text-transform:uppercase;margin:16px 0 4px}
+.judul-pernyataan{text-align:center;text-decoration:underline;margin:18px 0}
+.tabel-berita{border-collapse:collapse;width:100%}
+.tabel-berita th,.tabel-berita td{border:1px solid #000;padding:6px 8px;text-align:left}
+.ttd-dua{display:flex;justify-content:space-between;gap:24px;margin-top:28px}
+.ttd-dua .ttd{margin-left:0;width:46%}
+.grid-dokumentasi{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.grid-dokumentasi figure{margin:0;aspect-ratio:4/3;border:1px solid #999;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fafafa;color:#666}
+.grid-dokumentasi img{width:100%;height:100%;object-fit:cover;display:block}

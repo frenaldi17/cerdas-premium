@@ -330,12 +330,44 @@
       <div data-arsip-panel="keluar" class="tersembunyi">
         <div class="panel">
           <h3>📤 Buat Surat Keluar</h3>
-          <label>Nomor Surat<input id="skNomor" type="text" placeholder="mis. 01/TK-BKOW/XII/2026"></label>
-          <label>Tanggal Surat<input id="skTanggal" type="date"></label>
-          <label>Tujuan Surat<input id="skTujuan" type="text" placeholder="mis. Dinas Pendidikan"></label>
-          <label>Perihal<input id="skPerihal" type="text"></label>
+          <div class="jenis-surat-wrap">
+            <button id="skJenisBtn" class="jenis-surat-btn" type="button" aria-haspopup="true" aria-expanded="false">Surat Undangan ▾</button>
+            <div id="skJenisList" class="jenis-surat-list tersembunyi">
+              <button type="button" data-jenis-surat="undangan">Surat Undangan</button>
+              <button type="button" data-jenis-surat="berita">Berita Acara</button>
+              <button type="button" data-jenis-surat="pembicara">Surat Permohonan Pembicara</button>
+              <button type="button" data-jenis-surat="peminjaman">Surat Peminjaman Tempat</button>
+              <button type="button" data-jenis-surat="pemberitahuan">Surat Pemberitahuan</button>
+              <button type="button" data-jenis-surat="pernyataan">Surat Pernyataan</button>
+            </div>
+          </div>
+          <label id="skNomorWrap">Nomor Surat<input id="skNomor" type="text" placeholder="mis. 01/TK-BKOW/XII/2026"></label>
+          <label><span id="skTanggalLabel">Tanggal Surat</span><input id="skTanggal" type="date"></label>
+          <label id="skTujuanWrap">Tujuan Surat<input id="skTujuan" type="text" placeholder="mis. Dinas Pendidikan"></label>
+          <label id="skPerihalWrap">Perihal<input id="skPerihal" type="text"></label>
+          <div id="skBeritaPanel" class="tersembunyi">
+            <label>Judul Kegiatan<input id="baJudul" type="text" placeholder="mis. Penyusunan Perencanaan Berbasis Data"></label>
+            <label>Tahun Ajaran<input id="baTahunAjaran" type="text" placeholder="mis. 2026/2027"></label>
+            <label>Tempat<input id="baTempat" type="text" placeholder="mis. Ruang Kantor TK BKOW Purwaasih"></label>
+            <label>Waktu<input id="baWaktu" type="text" placeholder="mis. Pukul 11.00 s.d selesai"></label>
+            <label>Pilih Guru untuk Daftar Hadir<select id="baPilihGuru"></select></label>
+            <button id="btnBaTambahGuru" class="sekunder" type="button">➕ Tambah Guru ke Daftar Hadir</button>
+            <div class="row"><label>Nama Manual (bukan guru)<input id="baManualNama" type="text" placeholder="Nama yang hadir"></label>
+            <label>Jabatan / Instansi<input id="baManualJabatan" type="text" placeholder="mis. Pengawas / Orang Tua"></label></div>
+            <button id="btnBaTambahManual" class="sekunder" type="button">➕ Tambah Nama Manual</button>
+            <div id="baDaftarHadirList" class="catatan">Belum ada yang ditambahkan ke daftar hadir.</div>
+            <label>Notulis<select id="baNotulis"></select></label>
+            <button id="btnTemplateResume" class="btn btn-admin" type="button">📨 Pakai Template Resume Berita Acara</button>
+            <label>Resume A. Pembukaan<textarea id="baResumeA" rows="3"></textarea></label>
+            <label>Resume B. Materi Rapat (satu poin per baris)<textarea id="baResumeB" rows="7"></textarea></label>
+            <label>Resume C. Penutup<textarea id="baResumeC" rows="3"></textarea></label>
+            <label>Dokumentasi Foto 1<input class="ba-foto" type="file" accept="image/*"></label>
+            <label>Dokumentasi Foto 2<input class="ba-foto" type="file" accept="image/*"></label>
+            <label>Dokumentasi Foto 3<input class="ba-foto" type="file" accept="image/*"></label>
+            <label>Dokumentasi Foto 4<input class="ba-foto" type="file" accept="image/*"></label>
+          </div>
           <button id="btnTemplateUndangan" class="btn btn-admin" type="button">📨 Pakai Template Surat Undangan</button>
-          <label>Isi Surat<textarea id="skIsi" rows="9" placeholder="Tulis isi surat di sini..."></textarea></label>
+          <label id="skIsiWrap">Isi Surat<textarea id="skIsi" rows="9" placeholder="Tulis isi surat di sini..."></textarea></label>
           <label class="centang"><input type="checkbox" id="skSpesimen"> Tambahkan spesimen ttd dan cap sekolah</label>
           <p class="catatan">Tidak dicentang berarti blok tanda tangan kosong untuk ttd dan cap basah.</p>
           <h4>👁️ Preview Surat</h4>

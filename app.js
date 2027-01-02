@@ -520,7 +520,7 @@ function keluar() {
   tampilkanAwal('mundur');
   // Bersih-bersih sesudah UI pindah, semuanya dijaga try/catch.
   try {
-    spesimenCache = ''; kelasData = null; kelasPilihan = '';
+    spesimenCache = ''; spesimenNotulisCache = {}; kelasData = null; kelasPilihan = '';
     fotoDataUrl = ''; fotoMentah = null; posisi = null;
     arsipRows = []; muridRows = []; guruRows = []; pilihanAnak = [];
     rekapGuruData = null; rekapMuridData = null; chatSibuk = false;
@@ -1698,10 +1698,10 @@ function kopHtml(varian) {
     '<hr style="border-top:' + (varian === 'surat' ? '3px solid #000' : '3px double #000') +
     ';border-bottom:0"></div>';
 }
-function ttdHtml(tanggalIso, nama, nip, spesimen) {
+function ttdHtml(tanggalIso, nama, nip, spesimen, labelTtd) {
   return '<div class="ttd-wrap"><div class="ttd">' +
     '<p>Ciawi, ' + esc(tanggalIndo(tanggalIso || hariIni())) + '</p>' +
-    '<p>Kepala Sekolah,</p>' +
+    '<p>' + esc(labelTtd || 'Kepala Sekolah,') + '</p>' +
     (spesimen ? '<img src="' + spesimen + '" alt="Spesimen tanda tangan dan cap">' : '<div style="height:110px"></div>') +
     '<p class="nama-ttd">' + esc(nama || '(........................................)') + '</p>' +
     (nip ? '<p class="nip-ttd">NIP. ' + esc(nip) + '</p>' : '') + '</div></div>';
@@ -1775,11 +1775,241 @@ const TEMPLATE_UNDANGAN =
   'Hari/Tanggal : [hari, tanggal]\nWaktu : [pukul]\nTempat : TK BKOW Purwaasih, Kecamatan Ciawi\nAcara : [acara]\n\n' +
   'Demikian undangan ini kami sampaikan. Atas perhatian dan kehadiran Bapak/Ibu, kami ucapkan terima kasih.\n\n' +
   'Wassalamu\'alaikum Warahmatullahi Wabarakatuh';
-$('btnTemplateUndangan').onclick = () => { $('skIsi').value = TEMPLATE_UNDANGAN; gambarPreviewSurat(); };
+/* ===== Jenis Surat V9 ===== */
+let jenisSurat = 'undangan';
+let baHadir = [], baFoto = ['', '', '', ''], spesimenNotulisCache = {};
+const JENIS_SURAT = {
+  undangan: { label: 'Surat Undangan', perihal: '', template: TEMPLATE_UNDANGAN },
+  berita: { label: 'Berita Acara', perihal: 'Berita Acara', template: '' },
+  pembicara: { label: 'Surat Permohonan Pembicara', perihal: 'Permohonan Menjadi Pembicara',
+    template: 'Assalamu\'alaikum Wr. Wb.\n\n' +
+      'Puji dan syukur kami panjatkan ke dzat Ilahi Robbi atas segala limpahan rahmat dan karunia-Nya, semoga kita selalu berada dalam lindungan-Nya, Aamiin.\n\n' +
+      'Sehubungan dengan akan diadakannya kegiatan [nama kegiatan] di lembaga kami TK BKOW Purwaasih Ciawi, maka kami mengharapkan kesediaan [nama pembicara] untuk menjadi Pembicara dalam kegiatan tersebut yang akan dilaksanakan pada:\n\n' +
+      'Hari/tanggal: [hari, tanggal]\nWaktu: Pukul [jam mulai] s.d. [jam selesai] WIB\nTempat: [tempat]\n\n' +
+      'Demikian permohonan ini kami sampaikan, atas perhatian dan kesediaannya kami ucapkan terima kasih.\n\n' +
+      'Wassalamu\'alaikum Wr. Wb.' },
+  peminjaman: { label: 'Surat Peminjaman Tempat', perihal: 'Permohonan Ijin Tempat',
+    template: 'Assalamu\'alaikum Wr. Wb.\n\n' +
+      'Segala puji kita panjatkan kepada Allah SWT. Sholawat serta salam semoga tercurah limpah kepada Rosululloh Muhammad SAW. Sehubungan akan dilaksanakannya Kegiatan "[nama kegiatan]", maka kami bermaksud memohon ijin kepada Bapak/Ibu untuk menggunakan [nama tempat] sebagai tempat kegiatan tersebut. Adapun acara tersebut akan dilaksanakan pada:\n\n' +
+      'Hari / Tanggal: [hari, tanggal]\nWaktu: Pukul [jam mulai] - [jam selesai]\nPeserta: [peserta]\n\n' +
+      'Demikian surat permohonan ini kami sampaikan, atas perhatian dan kerjasamanya kami ucapkan terima kasih.\n\n' +
+      'Wassalamu\'alaikum Wr. Wb.' },
+  pemberitahuan: { label: 'Surat Pemberitahuan', perihal: 'Pemberitahuan Kegiatan',
+    template: 'Assalamu\'alaikum Wr. Wb.\n\n' +
+      'Dengan hormat, dalam rangka [tujuan kegiatan], maka TK BKOW akan melaksanakan kegiatan "[nama kegiatan]". Adapun kegiatan tersebut akan dilaksanakan pada:\n\n' +
+      'Waktu: [hari, tanggal]\nTempat: [tempat]\nPeserta: [peserta]\n\n' +
+      'Mengingat pentingnya kegiatan ini, kami mengharapkan Ayah/Bunda dapat berpartisipasi dan mendukung kegiatan tersebut. Demikian surat pemberitahuan ini kami sampaikan. Atas perhatian dan kerjasamanya kami ucapkan terima kasih.\n\n' +
+      'Wassalamu\'alaikum Wr. Wb.' },
+  pernyataan: { label: 'Surat Pernyataan', perihal: 'Surat Pernyataan',
+    template: 'Yang bertanda tangan di bawah ini:\n\n' +
+      'Nama: [nama]\nJabatan: [jabatan]\nNama Sekolah: TK BKOW Purwaasih\n' +
+      'Alamat Sekolah: Jl. Kusnadi Belanegara, Desa Ciawi, Kec. Ciawi, Kab. Tasikmalaya\n\n' +
+      'Dengan ini menyatakan bahwa [isi pernyataan].\n\n' +
+      'Seluruh data dan informasi yang disampaikan adalah benar, lengkap, dan dapat dipertanggungjawabkan. Apabila di kemudian hari data yang disampaikan tidak benar atau tidak dapat dipertanggungjawabkan, maka kami bersedia menerima sanksi administratif sesuai ketentuan perundang-undangan yang berlaku.\n\n' +
+      'Demikian surat pernyataan ini dibuat dengan sebenar-benarnya untuk dipergunakan sebagaimana mestinya.' }
+};
+const ROSTER_BERITA = [
+  ['Ai Siti Rohayati, S.Pd', 'Kepala Sekolah'],
+  ['Nina Sri Mulyaningsih, S.Pd', 'Guru Kelas'],
+  ['Resti Maulinda, S.Pd.Gr', 'Guru Kelas'],
+  ['Rania Nataesa Nurassyfa, S.Pd', 'Guru Kelas'],
+  ['Tenti Sri Juwita Henda', 'Guru Kelas'],
+  ['Niswa Shopa Riyani', 'Guru Kelas'],
+  ['Ai Rina Maryani', 'Guru Kelas']
+];
+const NUPTK_NOTULIS = {
+  'Nina Sri Mulyaningsih': '6741759659300002',
+  'Resti Maulinda': '9043776677230183'
+};
+function namaPolos(nama) { return String(nama || '').split(',')[0].trim(); }
+function rosterBerita() {
+  const dariServer = (staffOptions || []).filter(p => p && p.nama)
+    .map(p => [p.nama, p.jabatan || 'Guru Kelas']);
+  return dariServer.length ? dariServer : ROSTER_BERITA;
+}
+function isiPilihanBerita() {
+  const opts = rosterBerita().map((g, i) =>
+    '<option value="' + i + '">' + esc(g[0]) + '</option>').join('');
+  if ($('baPilihGuru')) $('baPilihGuru').innerHTML = opts;
+  if ($('baNotulis')) {
+    const sekarang = $('baNotulis').value;
+    $('baNotulis').innerHTML = opts;
+    if (sekarang !== '') $('baNotulis').value = sekarang;
+    if ($('baNotulis').selectedIndex < 0) $('baNotulis').selectedIndex = 1;
+  }
+}
+function gambarDaftarHadirForm() {
+  $('baDaftarHadirList').innerHTML = baHadir.length
+    ? baHadir.map((g, i) => '<div class="anak-baris"><span>' + (i + 1) + '. <b>' + esc(g.nama) +
+      '</b> — ' + esc(g.jabatan) + '</span><span class="anak-aksi"><button type="button" data-ba-hapus="' +
+      i + '">Hapus</button></span></div>').join('')
+    : 'Belum ada yang ditambahkan ke daftar hadir.';
+  document.querySelectorAll('[data-ba-hapus]').forEach(b => b.onclick = () => {
+    baHadir.splice(Number(b.dataset.baHapus), 1); gambarDaftarHadirForm(); gambarPreviewSurat();
+  });
+}
+function terapkanJenisSurat() {
+  const cfg = JENIS_SURAT[jenisSurat];
+  $('skJenisBtn').textContent = cfg.label + ' ▾';
+  document.querySelectorAll('[data-jenis-surat]').forEach(b =>
+    b.classList.toggle('aktif', b.dataset.jenisSurat === jenisSurat));
+  const berita = jenisSurat === 'berita', pernyataan = jenisSurat === 'pernyataan';
+  $('skNomorWrap').classList.toggle('tersembunyi', berita || pernyataan);
+  $('skTujuanWrap').classList.toggle('tersembunyi', berita || pernyataan);
+  $('skPerihalWrap').classList.toggle('tersembunyi', berita || pernyataan);
+  $('skBeritaPanel').classList.toggle('tersembunyi', !berita);
+  $('btnTemplateUndangan').classList.toggle('tersembunyi', berita);
+  $('skIsiWrap').classList.toggle('tersembunyi', berita);
+  $('skTanggalLabel').textContent = berita ? 'Tanggal Kegiatan' : 'Tanggal Surat';
+  $('btnTemplateUndangan').textContent = '📨 Pakai Template ' + cfg.label;
+  if (cfg.perihal && !$('skPerihal').value.trim()) $('skPerihal').value = cfg.perihal;
+  if (berita) isiPilihanBerita();
+  gambarPreviewSurat();
+}
+$('skJenisBtn').onclick = () => {
+  const list = $('skJenisList');
+  list.classList.toggle('tersembunyi');
+  $('skJenisBtn').setAttribute('aria-expanded', String(!list.classList.contains('tersembunyi')));
+};
+document.querySelectorAll('[data-jenis-surat]').forEach(b => b.onclick = () => {
+  jenisSurat = b.dataset.jenisSurat;
+  $('skJenisList').classList.add('tersembunyi');
+  $('skJenisBtn').setAttribute('aria-expanded', 'false');
+  const cfg = JENIS_SURAT[jenisSurat];
+  if (cfg.perihal) $('skPerihal').value = cfg.perihal;
+  terapkanJenisSurat();
+});
+$('btnTemplateUndangan').onclick = () => {
+  $('skIsi').value = JENIS_SURAT[jenisSurat].template; gambarPreviewSurat();
+};
+$('btnBaTambahGuru').onclick = () => {
+  const g = rosterBerita()[Number($('baPilihGuru').value)];
+  if (!g) return;
+  if (baHadir.some(x => x.nama === g[0])) return pesan('arsipPesan', g[0] + ' sudah ada di daftar hadir.', false);
+  baHadir.push({ nama: g[0], jabatan: g[1] });
+  gambarDaftarHadirForm(); gambarPreviewSurat();
+};
+$('btnBaTambahManual').onclick = () => {
+  const nama = $('baManualNama').value.trim();
+  if (!nama) return pesan('arsipPesan', 'Isi nama manualnya dulu ya.', false);
+  baHadir.push({ nama, jabatan: $('baManualJabatan').value.trim() || '-' });
+  $('baManualNama').value = ''; $('baManualJabatan').value = '';
+  gambarDaftarHadirForm(); gambarPreviewSurat();
+};
+$('btnTemplateResume').onclick = () => {
+  $('baResumeA').value = 'Rapat dibuka oleh Kepala TK BKOW Purwaasih dengan bacaan basmallah.';
+  if (!$('baResumeB').value.trim()) $('baResumeB').value = '[poin materi 1]\n[poin materi 2]';
+  $('baResumeC').value = 'Rapat ditutup dan diakhiri dengan bacaan do\'a.';
+  gambarPreviewSurat();
+};
+document.querySelectorAll('.ba-foto').forEach((input, i) => input.onchange = () => {
+  const file = input.files && input.files[0];
+  if (!file) { baFoto[i] = ''; gambarPreviewSurat(); return; }
+  const r = new FileReader();
+  r.onload = () => { baFoto[i] = String(r.result || ''); gambarPreviewSurat(); };
+  r.readAsDataURL(file);
+});
+async function ambilSpesimenNotulis(nama) {
+  const kunci = namaPolos(nama);
+  if (!NUPTK_NOTULIS[kunci]) return '';
+  if (spesimenNotulisCache[kunci] !== undefined) return spesimenNotulisCache[kunci];
+  try {
+    const hasil = await api('arsip.spesimenNotulis', { nama: kunci });
+    const url = typeof hasil === 'string' ? hasil : (hasil && hasil.dataUrl) || '';
+    spesimenNotulisCache[kunci] = /^data:image\//.test(url) ? url : '';
+  } catch (e) { spesimenNotulisCache[kunci] = ''; }
+  return spesimenNotulisCache[kunci];
+}
+function terbilang(n) {
+  n = Number(n) || 0;
+  const satuan = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+  if (n < 12) return satuan[n];
+  if (n < 20) return terbilang(n - 10) + ' belas';
+  if (n < 100) return terbilang(Math.floor(n / 10)) + ' puluh' + (n % 10 ? ' ' + terbilang(n % 10) : '');
+  if (n < 200) return 'seratus' + (n % 100 ? ' ' + terbilang(n % 100) : '');
+  if (n < 1000) return terbilang(Math.floor(n / 100)) + ' ratus' + (n % 100 ? ' ' + terbilang(n % 100) : '');
+  if (n < 2000) return 'seribu' + (n % 1000 ? ' ' + terbilang(n % 1000) : '');
+  return terbilang(Math.floor(n / 1000)) + ' ribu' + (n % 1000 ? ' ' + terbilang(n % 1000) : '');
+}
+function kapitalAwal(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+function kopBeritaHtml() {
+  return '<div class="kop"><div class="kop-baris">' +
+    '<img src="logo-kabupaten.png" alt="Logo Kabupaten Tasikmalaya">' +
+    '<div><h3>PEMERINTAH DAERAH KABUPATEN TASIKMALAYA</h3>' +
+    '<p><b>DINAS PENDIDIKAN DAN KEBUDAYAAN</b></p>' +
+    '<h2>TAMAN KANAK-KANAK BKOW PURWAASIH</h2>' +
+    '<p style="text-decoration:underline">Jl. Kusnadi Belanegara Ciawi-Tasikmalaya Kode Pos 46156</p></div>' +
+    '<img src="logo-tk.png" alt="Logo TK BKOW Purwaasih"></div>' +
+    '<hr style="border-top:3px solid #000;border-bottom:0"></div>';
+}
+async function htmlBeritaAcara(spesimen) {
+  const s = pengaturanSesi();
+  const judul = $('baJudul').value.trim() || '[judul kegiatan]';
+  const tahunAjaran = $('baTahunAjaran').value.trim();
+  const tanggalIso = $('skTanggal').value || hariIni();
+  const p = tanggalIso.split('-').map(Number);
+  const hari = HARI[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()];
+  const notulis = rosterBerita()[Number($('baNotulis').value)] || ROSTER_BERITA[1];
+  const nuptk = NUPTK_NOTULIS[namaPolos(notulis[0])] || '';
+  const spesimenNotulis = spesimen ? await ambilSpesimenNotulis(notulis[0]) : '';
+  const barisHadir = baHadir.length ? baHadir.map((g, i) =>
+    '<tr><td>' + (i + 1) + '</td><td>' + esc(g.nama) + '</td><td>' + esc(g.jabatan) +
+    '</td><td>' + (i + 1) + '.</td></tr>').join('')
+    : '<tr><td colspan="4">Belum ada daftar hadir.</td></tr>';
+  const poinMateri = $('baResumeB').value.split('\n').map(x => x.trim()).filter(Boolean);
+  const fotoHtml = baFoto.map((f, i) => '<figure>' + (f
+    ? '<img src="' + f + '" alt="Dokumentasi foto ' + (i + 1) + '">'
+    : 'Foto ' + (i + 1)) + '</figure>').join('');
+  const judulBesar = '<h3 class="judul-berita">' + esc(judul) + '</h3>' +
+    (tahunAjaran ? '<p style="text-align:center;margin:2px 0"><b>TAHUN AJARAN ' + esc(tahunAjaran) + '</b></p>' : '');
+  return '<div class="halaman-berita">' + kopBeritaHtml() +
+    '<h3 class="judul-berita">Daftar Hadir ' + esc(judul) + '</h3>' +
+    (tahunAjaran ? '<p style="text-align:center;margin:2px 0"><b>TAHUN AJARAN ' + esc(tahunAjaran) + '</b></p>' : '') +
+    '<p>HARI : ' + esc(hari) + ' &nbsp; TANGGAL : ' + esc(tanggalIndo(tanggalIso)) + '</p>' +
+    '<table class="tabel-berita"><thead><tr><th>NO</th><th>NAMA</th><th>JABATAN</th><th>TANDA TANGAN</th></tr></thead><tbody>' +
+    barisHadir + '</tbody></table>' +
+    ttdHtml(tanggalIso, s.namaKepalaSekolah, s.nipKepalaSekolah, spesimen, 'Kepala TK BKOW Purwaasih') + '</div>' +
+    '<div class="halaman-berita">' + kopBeritaHtml() +
+    '<h3 class="judul-berita">Berita Acara ' + esc(judul) + '</h3>' +
+    (tahunAjaran ? '<p style="text-align:center;margin:2px 0"><b>TAHUN AJARAN ' + esc(tahunAjaran) + '</b></p>' : '') +
+    '<p style="line-height:1.7;text-align:justify">Pada hari ini ' + esc(hari) + ' tanggal ' +
+    esc(kapitalAwal(terbilang(p[2]))) + ' bulan ' + esc(BULAN[p[1] - 1]) + ' Tahun ' +
+    esc(kapitalAwal(terbilang(p[0]))) + ', telah dilaksanakan ' + esc(judul) + ' yang dilaksanakan:</p>' +
+    '<table style="width:auto"><tr><td>Tempat</td><td>: ' + esc($('baTempat').value) + '</td></tr>' +
+    '<tr><td>Waktu</td><td>: ' + esc($('baWaktu').value) + '</td></tr>' +
+    '<tr><td>Yang Hadir</td><td>: ' + baHadir.length + ' Orang</td></tr></table>' +
+    '<p><b>Resume :</b></p>' +
+    '<p style="line-height:1.7;text-align:justify"><b>A. Pembukaan</b><br>' +
+    esc($('baResumeA').value).replace(/\n/g, '<br>') + '</p>' +
+    '<p style="line-height:1.7"><b>B. Materi rapat</b></p><ol style="line-height:1.7;text-align:justify">' +
+    poinMateri.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' +
+    '<p style="line-height:1.7;text-align:justify"><b>C. Penutup</b><br>' +
+    esc($('baResumeC').value).replace(/\n/g, '<br>') + '</p>' +
+    '<p style="line-height:1.7;text-align:justify">Demikian berita acara ini dibuat dan disahkan dengan penuh tanggung jawab agar dapat dipergunakan sebagaimana mestinya.</p>' +
+    '<p style="text-align:right">Ciawi, ' + esc(tanggalIndo(tanggalIso)) + '</p>' +
+    '<div class="ttd-dua"><div class="ttd"><p>Kepala TK BKOW Purwaasih</p>' +
+    (spesimen ? '<img src="' + spesimen + '" alt="Spesimen tanda tangan dan cap kepala sekolah">' : '<div style="height:110px"></div>') +
+    '<p class="nama-ttd">' + esc(s.namaKepalaSekolah || '(........................................)') + '</p>' +
+    (s.nipKepalaSekolah ? '<p class="nip-ttd">NIP. ' + esc(s.nipKepalaSekolah) + '</p>' : '') + '</div>' +
+    '<div class="ttd"><p>Notulis,</p>' +
+    (spesimenNotulis ? '<img src="' + spesimenNotulis + '" alt="Spesimen tanda tangan notulis">' : '<div style="height:110px"></div>') +
+    '<p class="nama-ttd">' + esc(notulis[0]) + '</p>' +
+    (nuptk ? '<p class="nip-ttd">NUPTK. ' + esc(nuptk) + '</p>' : '') + '</div></div></div>' +
+    '<div class="halaman-berita">' + kopBeritaHtml() +
+    '<h3 class="judul-berita">Dokumentasi ' + esc(judul) + '</h3>' +
+    (tahunAjaran ? '<p style="text-align:center;margin:2px 0"><b>TAHUN AJARAN ' + esc(tahunAjaran) + '</b></p>' : '') +
+    '<div class="grid-dokumentasi">' + fotoHtml + '</div></div>';
+}
 async function htmlSuratKeluar() {
   const s = pengaturanSesi();
   const spesimen = $('skSpesimen').checked ? await ambilSpesimen() : '';
+  if (jenisSurat === 'berita') return htmlBeritaAcara(spesimen);
   const isi = esc($('skIsi').value).replace(/\n/g, '<br>');
+  if (jenisSurat === 'pernyataan') {
+    return kopHtml('surat') + '<h3 class="judul-pernyataan">SURAT PERNYATAAN</h3>' +
+      '<div style="line-height:1.7;text-align:justify">' + isi + '</div>' +
+      ttdHtml($('skTanggal').value || hariIni(), s.namaKepalaSekolah, s.nipKepalaSekolah, spesimen, 'Yang menyatakan,');
+  }
   return kopHtml('surat') +
     '<table style="width:auto"><tr><td>Nomor</td><td>: ' + esc($('skNomor').value) + '</td></tr>' +
     '<tr><td>Perihal</td><td>: ' + esc($('skPerihal').value) + '</td></tr>' +
@@ -1791,7 +2021,9 @@ async function gambarPreviewSurat() {
   try { $('skPreview').innerHTML = await htmlSuratKeluar(); }
   catch (e) { pesan('arsipPesan', e.message, false); }
 }
-['skNomor','skTanggal','skTujuan','skPerihal','skIsi','skSpesimen'].forEach(id =>
+['skNomor','skTanggal','skTujuan','skPerihal','skIsi','skSpesimen',
+ 'baJudul','baTahunAjaran','baTempat','baWaktu','baNotulis',
+ 'baResumeA','baResumeB','baResumeC'].forEach(id =>
   $(id).addEventListener('input', gambarPreviewSurat));
 function cetakHtml(html, judul, jenis) {
   const w = window.open('', '_blank');
@@ -1823,19 +2055,33 @@ function cetakHtml(html, judul, jenis) {
     '.ttd img{display:block;width:190px;max-width:80%;height:auto;margin:2px auto -18px}' +
     '.ttd .nama-ttd{font-weight:700;text-decoration:underline}' +
     '.ttd .nip-ttd{font-weight:400;text-decoration:none}' +
+    '.halaman-berita{page-break-after:always}.halaman-berita:last-child{page-break-after:auto}' +
+    '.judul-berita{text-align:center;text-transform:uppercase;margin:16px 0 4px}' +
+    '.judul-pernyataan{text-align:center;text-decoration:underline;margin:18px 0}' +
+    '.tabel-berita th,.tabel-berita td{border:1px solid #000;padding:6px 8px}' +
+    '.ttd-dua{display:flex;justify-content:space-between;gap:24px;margin-top:28px;page-break-inside:avoid}' +
+    '.ttd-dua .ttd{margin-left:0;width:46%}' +
+    '.grid-dokumentasi{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}' +
+    '.grid-dokumentasi figure{margin:0;aspect-ratio:4/3;border:1px solid #999;display:flex;align-items:center;justify-content:center;overflow:hidden}' +
+    '.grid-dokumentasi img{width:100%;height:100%;object-fit:cover;display:block}' +
     '</style></head><body>' +
     html + '<script>window.onload=function(){setTimeout(function(){window.print()},350)}<\/script></body></html>');
   w.document.close();
 }
 $('btnUnduhSurat').onclick = async () => {
-  try { cetakHtml(await htmlSuratKeluar(), 'Surat Keluar TK BKOW Purwaasih', 'surat'); }
+  try { cetakHtml(await htmlSuratKeluar(), JENIS_SURAT[jenisSurat].label + ' TK BKOW Purwaasih', 'surat'); }
   catch (e) { pesan('arsipPesan', e.message, false); }
 };
 $('btnSimpanSuratKeluar').onclick = async () => {
   try {
-    await api('arsip.suratKeluar', { nomor: $('skNomor').value.trim(),
-      tanggal: $('skTanggal').value, tujuan: $('skTujuan').value.trim(),
-      perihal: $('skPerihal').value.trim(), namaFile: '', pdfBase64: '' });
+    await api('arsip.suratKeluar', {
+      nomor: jenisSurat === 'berita' || jenisSurat === 'pernyataan' ? '-' : $('skNomor').value.trim(),
+      tanggal: $('skTanggal').value,
+      tujuan: jenisSurat === 'berita' ? ($('baJudul').value.trim() || 'Berita Acara')
+        : jenisSurat === 'pernyataan' ? '-' : $('skTujuan').value.trim(),
+      perihal: jenisSurat === 'berita' ? 'Berita Acara ' + $('baJudul').value.trim()
+        : jenisSurat === 'pernyataan' ? 'Surat Pernyataan' : $('skPerihal').value.trim(),
+      namaFile: '', pdfBase64: '' });
     pesan('arsipPesan', 'Surat keluar tersimpan di arsip. PDF diunduh lewat tombol Unduh PDF Surat.', true);
     tampilSukses('Surat Tersimpan', 'Surat keluar masuk Arsip Surat, siap diunduh PDF berkop.');
     muatArsip();
@@ -2367,8 +2613,8 @@ const PANDUAN = [
     ['Guru: Portal Guru → Pengajuan, pilih jenis izin, tanggal, dan isi alasan, lalu Kirim.','Anak: orang tua menyampaikan izin lewat WA ke guru.','Guru membuka Portal Kelas → Pengajuan Izin Anak.','Pilih nama anak, kelas terisi otomatis dan terkunci.','Isi tanggal, jenis Izin/Sakit, dan alasan, lalu simpan.']],
   ['📥','Surat Masuk','Manajemen Arsip → Surat Masuk → nomor, tanggal, pengirim, perihal, upload PDF → Simpan. Daftar surat bisa dilihat dan dihapus dengan centang.',
     ['Masuk Portal Manajemen Arsip, ketuk Surat Masuk.','Isi nomor surat, tanggal surat, pengirim, dan perihal.','Upload file PDF suratnya.','Ketuk Simpan, waktu input tercatat otomatis.','Daftar surat bisa dibuka dengan Lihat Surat, dihapus dengan centang.']],
-  ['📤','Surat Keluar','Manajemen Arsip → Surat Keluar → isi nomor, tujuan, perihal, isi surat. Kop terkunci. Centang spesimen ttd+cap bila perlu, lalu Unduh PDF dan Simpan ke Arsip.',
-    ['Masuk Portal Manajemen Arsip, ketuk Surat Keluar.','Isi nomor surat, tanggal, tujuan, perihal, dan isi surat.','Kop surat terkunci sesuai format sekolah.','Centang spesimen ttd dan cap bila perlu.','Periksa preview, Unduh PDF, lalu Simpan ke Arsip.']],
+  ['📤','Surat Keluar','Manajemen Arsip → Surat Keluar → klik kotak kecil pilihan surat (Undangan, Berita Acara, Permohonan Pembicara, Peminjaman Tempat, Pemberitahuan, Pernyataan), isi kolomnya, pakai template bila perlu. Kop terkunci. Centang spesimen ttd+cap bila perlu, lalu Unduh PDF dan Simpan ke Arsip.',
+    ['Masuk Portal Manajemen Arsip, ketuk Surat Keluar.','Klik kotak kecil di atas Nomor Surat, pilih jenis suratnya.','Isi kolomnya; tombol Pakai Template mengisi isi surat otomatis. Berita acara: daftar hadir, resume, dokumentasi 4 foto.','Kop surat terkunci sesuai format sekolah. Centang spesimen ttd dan cap bila perlu.','Periksa preview, Unduh PDF, lalu Simpan ke Arsip.']],
   ['📊','Rekap Guru & Murid','Manajemen Arsip → Rekap Guru atau Rekap Murid → pilih bulan (murid bisa per kelas) → tampilkan → Cetak / Unduh PDF. Centang spesimen bila perlu.',
     ['Masuk Portal Manajemen Arsip.','Pilih Rekap Guru atau Rekap Murid.','Pilih bulan, untuk murid bisa pilih kelas.','Centang spesimen ttd dan cap bila perlu.','Ketuk Cetak / Unduh PDF, matikan header dan footer browser bila masih muncul.']],
   ['🔑','Ganti PIN & Foto Resmi','Portal Guru → PIN & Foto Resmi. PIN baru angka 4-8 digit dua kali, sesudah itu login pakai PIN baru. Foto resmi wajib latar merah polos.',
