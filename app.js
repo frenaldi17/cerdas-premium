@@ -12,6 +12,26 @@ const HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 let sesi = null, bootstrap = null, halaman = 'beranda';
 let jenisAbsen = 'masuk', posisi = null, fotoDataUrl = '', streamSelfie = null, streamScan = null;
 let kelasData = null, kelasPilihan = '', kelasMode = 'datang', pilihanAnak = [];
+/* V15: akses kelas guru. Tiap guru hanya bisa mengabsen anak kelasnya
+   sendiri; Kepala Sekolah dan Admin Aplikasi semua kelas. Daftar ini
+   hanya untuk tampilan — server (backend V8.19) memeriksa ulang tiap
+   permintaan, jadi mengubah tampilan tidak bisa membuka kelas lain. */
+const SEMUA_KELAS = ['Kelas Semangka', 'Kelas Ceri', 'Kelas Anggur'];
+const KELAS_GURU = [
+  ['resti maulinda', 'Kelas Semangka'], ['ai rina maryani', 'Kelas Semangka'],
+  ['tenti sri juwita', 'Kelas Ceri'], ['rania nataesa', 'Kelas Ceri'],
+  ['nina sri mulyaningsih', 'Kelas Anggur'], ['niswa shopa', 'Kelas Anggur']
+];
+function kelasAksesSaya() {
+  const idn = (sesi && sesi.identitas) || {};
+  if (Array.isArray(idn.kelasAkses) && idn.kelasAkses.length)
+    return SEMUA_KELAS.filter(k => idn.kelasAkses.indexOf(k) >= 0);
+  if (idn.adminAplikasi) return SEMUA_KELAS.slice();
+  if (String(idn.jabatan || '').toLowerCase().indexOf('kepala') >= 0) return SEMUA_KELAS.slice();
+  const nama = String(idn.nama || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ');
+  const cocok = KELAS_GURU.find(([kunci]) => nama.indexOf(kunci) >= 0);
+  return cocok ? [cocok[1]] : [];
+}
 let arsipRows = [], spesimenCache = '', muridRows = [], guruRows = [], staffOptions = [];
 let editMuridId = '', editGuruId = '', rekapGuruData = null, rekapMuridData = null;
 let scanTerakhir = { kode: '', waktu: 0 }, chatSibuk = false;
@@ -1265,6 +1285,11 @@ async function muatKelas() {
   if (!kelasData) tampilSkeleton('daftarAnak', skeletonDaftar(6));
   try {
     kelasData = await api('kelas.data', {});
+    if (kelasPilihan && kelasAksesSaya().indexOf(kelasPilihan) < 0) {
+      kelasPilihan = '';
+      $('kelasArea').classList.add('tersembunyi');
+      $('pilihKelasPanel').classList.remove('tersembunyi');
+    }
     gambarPilihKelas();
     if (kelasPilihan) gambarKelas();
     muatPilihanAnak();
@@ -1275,13 +1300,26 @@ function anakKelas(kelas) {
 }
 function gambarPilihKelas() {
   const jml = { 'Kelas Semangka': 'jmlSemangka', 'Kelas Ceri': 'jmlCeri', 'Kelas Anggur': 'jmlAnggur' };
+  const akses = kelasAksesSaya();
   Object.keys(jml).forEach(k => {
     const anak = anakKelas(k);
     const hadir = anak.filter(m => m.jamDatang).length;
     $(jml[k]).textContent = anak.length + ' anak · ' + hadir + ' sudah datang';
   });
+  document.querySelectorAll('[data-kelas]').forEach(b =>
+    b.classList.toggle('tersembunyi', akses.indexOf(b.dataset.kelas) < 0));
+  const catatan = $('pilihKelasCatatan');
+  if (catatan) catatan.textContent = akses.length === 1
+    ? 'Ibu memegang ' + akses[0] + ', jadi yang tampil hanya kelas Ibu.'
+    : (akses.length ? 'Kepala Sekolah dan Admin Aplikasi bisa membuka semua kelas.'
+      : 'Kelas Ibu belum diatur. Hubungi Admin Aplikasi ya.');
 }
 document.querySelectorAll('[data-kelas]').forEach(b => b.onclick = () => {
+  if (kelasAksesSaya().indexOf(b.dataset.kelas) < 0) {
+    pesan('kelasPesan', 'Ibu hanya bisa mengabsen anak ' +
+      (kelasAksesSaya()[0] || 'kelas Ibu sendiri') + '.', false);
+    return;
+  }
   kelasPilihan = b.dataset.kelas;
   $('pilihKelasPanel').classList.add('tersembunyi');
   $('kelasArea').classList.remove('tersembunyi');
@@ -1298,6 +1336,7 @@ $('btnGantiKelas').onclick = () => {
 };
 function gambarKelas() {
   $('kelasTerpilihNama').textContent = kelasPilihan;
+  $('btnGantiKelas').classList.toggle('tersembunyi', kelasAksesSaya().length <= 1);
   $('kelasInfo').textContent = 'Tanggal ' + tanggalIndo(kelasData.tanggal) +
     '. Arahkan kamera ke kartu QR anak ' + kelasPilihan + '.';
   const anak = anakKelas(kelasPilihan);
@@ -2669,8 +2708,8 @@ $('btnTesAI').onclick = async () => {
 const PANDUAN = [
   ['📸','Absen Selfie Guru','Portal Guru → Absen Masuk/Pulang → Buka Kamera Selfie → Jepret Selfie → Kirim Absen. Selfie wajib kamera live, GPS harus di area sekolah, foto bertimemark bisa diunduh.',
     ['Masuk Portal Guru, pilih Absen Masuk atau Absen Pulang.','Ketuk Buka Kamera Selfie, izinkan kamera dan GPS.','Posisikan wajah di kamera live, lalu ketuk Jepret Selfie.','Periksa foto bertimemark dan keterangan jarak GPS.','Ketuk Kirim Absen. Foto bisa diunduh atau diambil ulang sebelum dikirim.']],
-  ['🔳','QR Anak Datang & Pulang','Portal Kelas → pilih kelas Semangka/Ceri/Anggur → Anak Datang atau Anak Pulang → Pindai QR. Kode kartu per kelas: Semangka SMK001, Ceri CRI001, Anggur ANG001, nomornya urut di kelas masing-masing. Nama anak muncul, HP getar dan bip. Anak beda kelas ditolak.',
-    ['Masuk Portal Kelas, pilih kelas Semangka, Ceri, atau Anggur.','Pilih mode Anak Datang atau Anak Pulang.','Isi nama penjemput bila anak pulang, boleh dikosongkan.','Ketuk Pindai QR dan arahkan kamera ke kartu anak. Kode Semangka diawali SMK, Ceri CRI, Anggur ANG.','Nama anak muncul, HP getar dan bip. Anak beda kelas ditolak.']],
+  ['🔳','QR Anak Datang & Pulang','Portal Kelas → guru langsung kelasnya sendiri (Semangka: Bu Resti & Bu Ai Rina, Ceri: Bu Tenti & Bu Rania, Anggur: Bu Nina & Bu Niswa), Kepala Sekolah bisa semua kelas → Anak Datang atau Anak Pulang → Pindai QR. Kode kartu per kelas: Semangka SMK001, Ceri CRI001, Anggur ANG001, nomornya urut di kelas masing-masing. Nama anak muncul, HP getar dan bip. Anak beda kelas ditolak.',
+    ['Masuk Portal Kelas. Guru hanya melihat kelasnya sendiri; Kepala Sekolah memilih Semangka, Ceri, atau Anggur.','Pilih mode Anak Datang atau Anak Pulang.','Isi nama penjemput bila anak pulang, boleh dikosongkan.','Ketuk Pindai QR dan arahkan kamera ke kartu anak. Kode Semangka diawali SMK, Ceri CRI, Anggur ANG.','Nama anak muncul, HP getar dan bip. Anak beda kelas ditolak.']],
   ['💬','WA Orang Tua','Nomor WA orang tua opsional, boleh dikosongkan dulu saat input data anak. Kalau nomornya sudah diisi, sesudah QR anak tercatat tombol Kirim WA ke Orang Tua muncul. Ketuk tombol hijau, WhatsApp terbuka dengan pesan siap, lalu ketuk kirim di WhatsApp. Selama nomornya kosong, tombol WA tidak ditampilkan.',
     ['Pindai QR anak sampai namanya muncul dan tercatat.','Ketuk tombol hijau Kirim WA ke Orang Tua.','WhatsApp terbuka dengan pesan yang sudah terisi.','Periksa nama anak dan isi pesan.','Ketuk kirim di WhatsApp.']],
   ['📝','Pengajuan Izin Guru & Anak','Guru: Portal Guru → Pengajuan → jenis, tanggal, alasan → Kirim. Anak: orang tua izin lewat WA, guru catat di Portal Kelas → Pengajuan Izin Anak, kelas terisi otomatis terkunci.',
