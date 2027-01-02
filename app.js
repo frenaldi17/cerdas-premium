@@ -2760,6 +2760,31 @@ function gambarProfil(d) {
   $('profilJabatanTampil').textContent = p.jabatan || '';
   $('profilInisial').textContent = String(p.nama || '?').split(/\s+/).filter(Boolean)
     .slice(0, 2).map(k => k[0].toUpperCase()).join('') || '?';
+  /* Foto profil: foto latar merah di arsip Profil yang paling baru;
+     kalau belum ada, foto resmi lama (Portal Guru/Admin) yang sudah
+     tersimpan dipakai. Backend V8.21 mengirimnya sebagai
+     profil.fotoProfil; cadangan sesi untuk backend lama. */
+  const fotoProfil = p.fotoProfil ||
+    (sesi && profilTargetId === sesi.identitas.id ? (sesi.identitas.foto || '') : '');
+  const imgProfil = $('profilFoto');
+  imgProfil.onerror = () => {
+    imgProfil.classList.add('tersembunyi');
+    $('profilInisial').classList.remove('tersembunyi');
+  };
+  if (fotoProfil) {
+    imgProfil.src = fotoProfil;
+    imgProfil.alt = 'Foto profil ' + (p.nama || '');
+    imgProfil.classList.remove('tersembunyi');
+    $('profilInisial').classList.add('tersembunyi');
+    if (sesi && profilTargetId === sesi.identitas.id) {
+      $('fotoResmiSaya').src = fotoProfil;
+      $('fotoResmiSaya').classList.remove('tersembunyi');
+    }
+  } else {
+    imgProfil.removeAttribute('src');
+    imgProfil.classList.add('tersembunyi');
+    $('profilInisial').classList.remove('tersembunyi');
+  }
   const kelas = p.kelasPegangan || '';
   $('profilKelasChip').textContent = kelas === 'Semua kelas' ? '👑 Semua Kelas'
     : kelas ? ({ 'Kelas Semangka': '🍉 ', 'Kelas Ceri': '🍒 ', 'Kelas Anggur': '🍇 ' }[kelas] || '') + kelas
@@ -2931,7 +2956,7 @@ const PANDUAN = [
     ['Masuk Portal Guru, buka PIN & Foto Resmi.','Isi PIN baru angka 4 sampai 8 digit, ulangi sekali lagi.','Simpan, sesudah itu login memakai PIN baru.','Upload foto resmi latar belakang merah polos.','Wajah menghadap kamera, jelas dari dada ke atas, tanpa masker.']],
   ['🚪','Masuk, Keluar & Refresh','Halaman awal → Lanjutkan → pilih nama → PIN → Masuk. Keluar selalu kembali halaman awal dan wajib login lagi. Refresh tetap di menu yang sama.',
     ['Di Server Pusat ketuk TK BKOW Purwaasih.','Di layar pembuka ketuk Masuk CERDAS.','Di halaman awal ketuk Lanjutkan.','Pilih nama, masukkan PIN, ketuk Masuk.','Keluar selalu kembali halaman awal dan wajib login lagi.','Refresh tetap di menu yang sama, tidak login lagi.']],
-  ['👤','Profil & Arsip Kepegawaian','Menu Profil paling bawah untuk semua user. Isi data diri dan kepegawaian, status kepegawaian dipilih dari list, masa kerja terhitung otomatis dari tanggal mulai kerja. Upload KTP, KK, foto latar merah, dan SK Yayasan, semuanya wajib di bawah 1 MB. Pangkat/golongan hanya untuk Kepala Sekolah.',
+  ['👤','Profil & Arsip Kepegawaian','Menu Profil paling bawah untuk semua user. Isi data diri dan kepegawaian, status kepegawaian dipilih dari list, masa kerja terhitung otomatis dari tanggal mulai kerja. Upload KTP, KK, foto latar merah, dan SK Yayasan, semuanya wajib di bawah 1 MB. Foto latar merah otomatis tampil jadi foto profil; foto resmi lama yang sudah ada juga langsung tampil. Pangkat/golongan hanya untuk Kepala Sekolah.',
     ['Ketuk menu Profil paling bawah.','Isi data diri, kepegawaian, dan kontak. Status kepegawaian dipilih dari list.','Masa kerja muncul otomatis sesudah tanggal mulai kerja diisi.','Upload KTP, KK, foto latar merah, dan SK Yayasan, tiap file di bawah 1 MB.','Ketuk Simpan Profil. Dokumen hanya bisa dilihat pemilik profil, Kepala Sekolah, dan Admin Aplikasi.','Tombol ⬅ Kembali di atas Profil untuk balik ke Beranda.']],
   ['🤖','Asisten CERDAS','Tombol Asisten CERDAS kanan bawah untuk bertanya. Panduan ini di kiri bawah, lonceng pengingat di kanan atas.',
     ['Ketuk tombol Asisten CERDAS di kanan bawah.','Tulis pertanyaan, misalnya absensi hari ini.','Ketuk kirim dan tunggu titik-titik berjalan.','Jawaban muncul di panel Asisten.','Tutup panel dengan tombol X di kanan atas.']]
